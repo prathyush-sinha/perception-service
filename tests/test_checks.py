@@ -12,7 +12,7 @@ EXPECTED = {"train": 4, "val": 2, "subset": 3}
 
 def make_manifest():
     """6 images (4 train, 2 val); every class present in both splits; one degenerate box."""
-    names = [f"img{i}.jpg" for i in range(6)]
+    names = [f"img{i}" for i in range(6)]
     split = ["train"] * 4 + ["val"] * 2
     rows = []
     for i, (name, s) in enumerate(zip(names, split)):
@@ -25,7 +25,7 @@ def make_manifest():
                              occluded=bool(j % 2), truncated=False,
                              traffic_light_color="green" if cat == "traffic light" else None))
     # one degenerate box (zero width) on img1
-    rows.append(dict(image_name="img1.jpg", split="train", object_id=199, category="car",
+    rows.append(dict(image_name="img1", split="train", object_id=199, category="car",
                      x1=50.0, y1=50.0, x2=50.0, y2=80.0, occluded=None, truncated=None,
                      traffic_light_color=None))
     obj = pd.DataFrame(rows)
@@ -137,7 +137,7 @@ def test_out_of_bounds_box():
 
 def test_orphan_box():
     img, obj = make_manifest()
-    obj.loc[0, "image_name"] = "ghost.jpg"
+    obj.loc[0, "image_name"] = "ghost"
     fails(img, obj, "labels", "not in images")
 
 

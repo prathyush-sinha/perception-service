@@ -28,6 +28,7 @@ SIZE_BUCKETS = ["small", "medium", "large"]
 SMALL_MAX, MEDIUM_MAX = 32 ** 2, 96 ** 2
 TOL = 1e-3  # float tolerance for width/height/area recomputation (pixels)
 
+# image_name is the label JSON "name" field: no ".jpg" extension (e.g. "b1c66a42-6f7d68ca").
 IMAGE_COLS = ["image_name", "split", "weather", "scene", "timeofday",
               "n_objects", "n_car", "n_person", "n_rider", "in_subset_20k"]
 OBJECT_COLS = ["image_name", "split", "object_id", "category", "x1", "y1", "x2", "y2",
@@ -42,7 +43,7 @@ def _count(name: str) -> pa.Column:
 images_schema = pa.DataFrameSchema(
     name="images",
     columns={
-        "image_name": pa.Column(str, pa.Check.str_endswith(".jpg"), unique=True, coerce=True),
+        "image_name": pa.Column(str, pa.Check.str_length(min_value=1), unique=True, coerce=True),
         "split": pa.Column(str, pa.Check.isin(SPLITS), coerce=True),
         "weather": pa.Column(str, pa.Check.isin(WEATHER), coerce=True),
         "scene": pa.Column(str, pa.Check.isin(SCENE), coerce=True),
@@ -87,7 +88,7 @@ def _consistency_checks() -> list[pa.Check]:
 objects_schema = pa.DataFrameSchema(
     name="objects",
     columns={
-        "image_name": pa.Column(str, pa.Check.str_endswith(".jpg"), coerce=True),
+        "image_name": pa.Column(str, pa.Check.str_length(min_value=1), coerce=True),
         "split": pa.Column(str, pa.Check.isin(SPLITS), coerce=True),
         "object_id": pa.Column("int64", coerce=True),
         "category": pa.Column(str, pa.Check.isin(CATEGORIES), coerce=True),
