@@ -23,7 +23,7 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Step 4: manifest loaded into Neon (`images`, `objects`, view `objects_clean`) by `notebooks/02_load_neon.ipynb`; slice queries in `sql/02_slice_queries.sql`.
 - Step 5: Pandera checks in `src/perception/data/` (`schemas.py`, `checks.py`), run by `notebooks/03_validate_manifest.ipynb`; all 5 check groups pass on the real manifest (0 out-of-bounds boxes, 0 images without boxes; rare classes: rider 0.35%, motor 0.23%, train 0.01%). Note: `image_name` has no `.jpg` extension.
 - Step 6: splits + hard-case set built by the DVC stage `make_splits` (`dvc.yaml`, `params.yaml`, code in `src/perception/data/`), run by `notebooks/04_make_splits.ipynb` on Colab; outputs `data/splits/splits.parquet` (train 15,020 / val 2,500 / test 2,480) and `data/hard_cases/hard_cases.parquet` (3,157 eval-only images); DVC remote `MyDrive/perception-service/dvc-store/`; metrics in `reports/step6_summary.json`.
-- Phase 1 complete. Next: Phase 2 (baseline and training pipeline), to be split into steps together.
+- Phase 1 complete. Phase 2 (baseline + eval rigor) agreed 2026-12-08; next: step 1.
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -32,3 +32,12 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 4. Neon: schema, load the manifest, slice queries in SQL (done)
 5. Pandera data-quality checks (done)
 6. Train/val/test splits + hard-case set, versioned with DVC on Drive (done)
+
+## Phase 2 plan (baseline + eval rigor)
+1. Training data prep: smaller zip on Drive with only the 20k subset + 3,157 hard-case images (unzipped to Colab disk each session); PyTorch Dataset over the splits, degenerate boxes dropped
+2. Eval harness: pycocotools mAP@.5 and @.5:.95, overall, per class, per slice (day/night/rain/small/occluded) and per hard-case tag
+3. B0 pretrained baseline: COCO weights, no training, classes mapped; first val numbers
+4. Training pipeline: Lightning + Hydra + MLflow, checkpoint to Drive every epoch with resume; smoke run on 200 images
+5. B1 fine-tune, must beat B0 on val; B1 is the baseline for all ablations
+6. Eval rigor on B1: per-slice report, calibration (ECE + reliability diagram, before/after temperature scaling), failure gallery by error type
+7. Ablation protocol (fixed splits, budget, 2-3 seeds), B1 test numbers, Phase 2 summary

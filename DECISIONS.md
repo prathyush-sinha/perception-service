@@ -40,3 +40,12 @@ Every project decision agreed on, with its date. The original plan document is g
 | 2026-12-08 | Hard-case thresholds | many_small: ≥ N small boxes, N = p90 of the 20k subset = 20 (in `params.yaml`); heavy_occlusion: ≥ 70% of boxes occluded on images with ≥ 5 boxes |
 | 2026-12-08 | Data versioning | DVC pipeline (`dvc.yaml` stage `make_splits`, settings in `params.yaml`); remote = plain folder on mounted Drive `MyDrive/perception-service/dvc-store/` (DVC's built-in Google Drive login is blocked by Google) |
 | 2026-12-08 | Step 6 code | `src/perception/data/splits.py`, `hard_cases.py`, `make_splits.py`, `notebooks/04_make_splits.ipynb`, `dvc.yaml`, `params.yaml`, `tests/test_splits.py` |
+| 2026-12-08 | Phase 2 scope | Baseline + eval rigor, 7 steps (listed in `CLAUDE.md`); DDP stays in Stretch |
+| 2026-12-08 | Detector | torchvision Faster R-CNN R50-FPN v2, COCO-pretrained; own training loop |
+| 2026-12-08 | Target classes | 7 road users: car, truck, bus, person, rider, bike, motor (traffic light, traffic sign, train dropped) |
+| 2026-12-08 | Input size | Train and eval at 960×540; native 1280×720 kept for the small-object ablation |
+| 2026-12-08 | Baselines | B0 = COCO weights, no training, classes mapped; B1 = fine-tuned, the baseline for every ablation |
+| 2026-12-08 | Experiment tracking | MLflow: run metadata in a separate Neon database, artifacts on Drive |
+| 2026-12-08 | Test-set use | Val for every decision; test evaluated once, at the end of Phase 2 |
+| 2026-12-08 | Training images | Smaller zip on Drive with only the 20k subset + hard-case images, unzipped to Colab local disk each session |
+| 2026-12-08 | Laptop tests | CPU-only torch in `.venv` so pytest covers the Dataset and eval code |
