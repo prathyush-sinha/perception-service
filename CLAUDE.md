@@ -19,13 +19,14 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Data lives on Google Drive. Never commit data, model weights or secrets.
 
 ## Current status
-- Phase 1 (data foundation), steps 1-3 done: repo skeleton; BDD100K zips in `MyDrive/perception-service/data/raw/`; Parquet manifest (`images`, `objects`) in `MyDrive/perception-service/data/manifest/`, built by `notebooks/01_build_manifest.ipynb` on Colab.
-- Next: step 4, Neon: schema, load the manifest, slice queries in SQL.
+- Phase 1 (data foundation), steps 1-4 done: repo skeleton; BDD100K zips in `MyDrive/perception-service/data/raw/`; Parquet manifest (`images`, `objects`) in `MyDrive/perception-service/data/manifest/`, built by `notebooks/01_build_manifest.ipynb` on Colab.
+- Step 4: manifest loaded into Neon (`images`, `objects`, view `objects_clean`) by `notebooks/02_load_neon.ipynb`; slice queries in `sql/02_slice_queries.sql`.
+- Next: step 5, Pandera data-quality checks.
 
 ## Phase 1 plan
 1. Repo skeleton (done)
 2. Register at BDD100K and download into Drive (done)
 3. PySpark job on Colab: label JSON -> Parquet manifest with slice attributes (time of day, weather, object size) (done)
-4. Neon: schema, load the manifest, slice queries in SQL
+4. Neon: schema, load the manifest, slice queries in SQL (done)
 5. Pandera data-quality checks
 6. Train/val/test splits + hard-case set, versioned with DVC on Drive

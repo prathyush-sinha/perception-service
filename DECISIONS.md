@@ -28,3 +28,7 @@ Every project decision agreed on, with its date. The original plan document is g
 | 2026-12-08 | Dropped labels | poly2d labels (lanes, drivable area) are not in the manifest |
 | 2026-12-08 | Step 3 code | Self-contained Colab notebook `notebooks/01_build_manifest.ipynb`; no local PySpark |
 | 2026-12-08 | Degenerate boxes | Zero-width/height boxes (447 of 1,473,983, ~0.03%) are kept in the manifest with `is_degenerate = true`; excluded from per-image counts; filtered later |
+| 2026-12-08 | Neon load scope | All 80k images + 1,473,983 boxes loaded; 20k subset kept as the `in_subset_20k` flag (~285 MB of the 1 GB free plan) |
+| 2026-12-08 | Neon schema | Tables `images` + `objects` (weather/scene/timeofday only on `images`); view `objects_clean` drops degenerate boxes |
+| 2026-12-08 | DB secret | `NEON_DATABASE_URL` from a Colab secret or getpass (Colab) and `.env` (laptop); never in committed files or chat |
+| 2026-12-08 | Step 4 code | Colab notebook `notebooks/02_load_neon.ipynb` + `sql/01_schema.sql`, `sql/02_slice_queries.sql` |
