@@ -1,0 +1,19 @@
+# Parameters for the DVC pipeline (dvc.yaml). Change only after we agree; record in DECISIONS.md.
+seed: 42
+
+# Step 3 Parquet manifest on mounted Google Drive (Colab path).
+manifest_dir: /content/drive/MyDrive/perception-service/data/manifest
+
+splits:
+  val_size: 2500          # sampled from the subset's BDD-train images; test = subset's BDD-val images
+
+hard_cases:
+  cap_per_tag: 500
+  min_small_objects: 20   # placeholder; set to small_objects_p90_subset after the first run
+  min_occluded_share: 0.7
+  min_boxes_for_occlusion: 5
+
+outputs:
+  splits: data/splits/splits.parquet
+  hard_cases: data/hard_cases/hard_cases.parquet
+  summary: reports/step6_summary.json

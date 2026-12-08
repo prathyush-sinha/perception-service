@@ -1,0 +1,18 @@
+stages:
+  make_splits:
+    cmd: python -m perception.data.make_splits --params params.yaml
+    deps:
+      - ${manifest_dir}
+      - src/perception/data/splits.py
+      - src/perception/data/hard_cases.py
+      - src/perception/data/make_splits.py
+    params:
+      - seed
+      - splits
+      - hard_cases
+    outs:
+      - ${outputs.splits}
+      - ${outputs.hard_cases}
+    metrics:
+      - ${outputs.summary}:
+          cache: false
