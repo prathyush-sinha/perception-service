@@ -1,0 +1,47 @@
+{
+  "splits": {
+    "train": 15020,
+    "val": 2500,
+    "test": 2480
+  },
+  "hard_cases": {
+    "images": 3157,
+    "from_test": 104,
+    "per_tag": {
+      "night": {
+        "pool": 24932,
+        "selected": 1293
+      },
+      "rainy": {
+        "pool": 4541,
+        "selected": 594
+      },
+      "snowy": {
+        "pool": 4938,
+        "selected": 614
+      },
+      "foggy": {
+        "pool": 101,
+        "selected": 101
+      },
+      "tunnel": {
+        "pool": 123,
+        "selected": 123
+      },
+      "rider": {
+        "pool": 3225,
+        "selected": 638
+      },
+      "many_small": {
+        "pool": 6702,
+        "selected": 753
+      },
+      "heavy_occlusion": {
+        "pool": 8438,
+        "selected": 793
+      }
+    }
+  },
+  "small_objects_p90_subset": 20.0,
+  "min_small_objects_used": 20
+}

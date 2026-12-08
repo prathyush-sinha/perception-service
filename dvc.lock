@@ -1,0 +1,45 @@
+schema: '2.0'
+stages:
+  make_splits:
+    cmd: python -m perception.data.make_splits --params params.yaml
+    deps:
+    - path: /content/drive/MyDrive/perception-service/data/manifest
+      hash: md5
+      md5: 0bb3b15d949743bd30484434947be758.dir
+      size: 77087836
+      nfiles: 12
+    - path: src/perception/data/hard_cases.py
+      hash: md5
+      md5: c72f18965fe39cc24c09c0f22266d695
+      size: 5155
+    - path: src/perception/data/make_splits.py
+      hash: md5
+      md5: 1c97fba96308bcc677a9e3170c61f652
+      size: 2484
+    - path: src/perception/data/splits.py
+      hash: md5
+      md5: 5c5ad0b5f8011a27a0c4fe02f2654fcb
+      size: 4270
+    params:
+      params.yaml:
+        hard_cases:
+          cap_per_tag: 500
+          min_small_objects: 20
+          min_occluded_share: 0.7
+          min_boxes_for_occlusion: 5
+        seed: 42
+        splits:
+          val_size: 2500
+    outs:
+    - path: data/hard_cases/hard_cases.parquet
+      hash: md5
+      md5: ee216fdfc6d93b08c74cb3e36d3760a3
+      size: 68612
+    - path: data/splits/splits.parquet
+      hash: md5
+      md5: 01394a6a749eba3a49cc4b7e45f1981f
+      size: 377557
+    - path: reports/step6_summary.json
+      hash: md5
+      md5: de73b6e848e8ad6b6994a7ce26aec9aa
+      size: 823
