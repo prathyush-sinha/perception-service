@@ -19,3 +19,11 @@ Every project decision agreed on, with its date. The original plan document is g
 | 2026-12-07 | Repo skeleton | Phase 1 folders only; add others when reached |
 | 2026-12-07 | Tooling | Claude Code for building (in this folder); a Claude Project for big-picture discussion. `CLAUDE.md` holds the working rules |
 | 2026-12-07 | Git | User does commits and pushes |
+| 2026-12-08 | Subset source | 20k subset sampled from BDD100K train + val; test split excluded (no public labels) |
+| 2026-12-08 | Raw data location | Images zip via Colab, labels zip via laptop upload; both in `MyDrive/perception-service/data/raw/` |
+| 2026-12-08 | Labels source | Original BDD100K "Labels" release (per-image JSON, 2018 boxes + image attributes); the portal's Detection 2020 link serves the wrong file |
+| 2026-12-08 | Manifest scope | Manifest covers all 80k labelled train + val images; the 20k subset is a fixed-seed flag (`in_subset_20k`, seed 42) |
+| 2026-12-08 | Object size buckets | COCO pixel area: small < 32², medium 32²–96², large > 96² |
+| 2026-12-08 | Manifest categories | Keep all 10 box2d categories; filter to target classes later |
+| 2026-12-08 | Dropped labels | poly2d labels (lanes, drivable area) are not in the manifest |
+| 2026-12-08 | Step 3 code | Self-contained Colab notebook `notebooks/01_build_manifest.ipynb`; no local PySpark |
