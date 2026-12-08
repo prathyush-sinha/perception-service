@@ -19,10 +19,11 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Data lives on Google Drive. Never commit data, model weights or secrets.
 
 ## Current status
-- Phase 1 (data foundation), steps 1-5 done: repo skeleton; BDD100K zips in `MyDrive/perception-service/data/raw/`; Parquet manifest (`images`, `objects`) in `MyDrive/perception-service/data/manifest/`, built by `notebooks/01_build_manifest.ipynb` on Colab.
+- Phase 1 (data foundation), steps 1-6 done: repo skeleton; BDD100K zips in `MyDrive/perception-service/data/raw/`; Parquet manifest (`images`, `objects`) in `MyDrive/perception-service/data/manifest/`, built by `notebooks/01_build_manifest.ipynb` on Colab.
 - Step 4: manifest loaded into Neon (`images`, `objects`, view `objects_clean`) by `notebooks/02_load_neon.ipynb`; slice queries in `sql/02_slice_queries.sql`.
 - Step 5: Pandera checks in `src/perception/data/` (`schemas.py`, `checks.py`), run by `notebooks/03_validate_manifest.ipynb`; all 5 check groups pass on the real manifest (0 out-of-bounds boxes, 0 images without boxes; rare classes: rider 0.35%, motor 0.23%, train 0.01%). Note: `image_name` has no `.jpg` extension.
-- Next: step 6, train/val/test splits + hard-case set, versioned with DVC on Drive.
+- Step 6: splits + hard-case set built by the DVC stage `make_splits` (`dvc.yaml`, `params.yaml`, code in `src/perception/data/`), run by `notebooks/04_make_splits.ipynb` on Colab; outputs `data/splits/splits.parquet` (train 15,020 / val 2,500 / test 2,480) and `data/hard_cases/hard_cases.parquet` (3,157 eval-only images); DVC remote `MyDrive/perception-service/dvc-store/`; metrics in `reports/step6_summary.json`.
+- Phase 1 complete. Next: Phase 2 (baseline and training pipeline), to be split into steps together.
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -30,4 +31,4 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 3. PySpark job on Colab: label JSON -> Parquet manifest with slice attributes (time of day, weather, object size) (done)
 4. Neon: schema, load the manifest, slice queries in SQL (done)
 5. Pandera data-quality checks (done)
-6. Train/val/test splits + hard-case set, versioned with DVC on Drive
+6. Train/val/test splits + hard-case set, versioned with DVC on Drive (done)

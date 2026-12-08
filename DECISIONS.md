@@ -35,3 +35,8 @@ Every project decision agreed on, with its date. The original plan document is g
 | 2026-12-08 | Data checks | pandas + Pandera on Colab; every problem in a group is collected, then the run stops at the first failing group |
 | 2026-12-08 | Check limits | Degenerate and out-of-bounds (outside 1280×720) boxes each ≤ 0.1%; a class missing from a split fails; a class under 0.5% of a split only warns |
 | 2026-12-08 | Step 5 code | `src/perception/data/schemas.py`, `src/perception/data/checks.py`, `notebooks/03_validate_manifest.ipynb`, `tests/test_checks.py` |
+| 2026-12-08 | Splits | 20k subset only: test = subset's BDD-val images (2,480); val = 2,500 stratified (timeofday × weather × has_rider) from the subset's BDD-train images; train = the rest (15,020); seed 42 |
+| 2026-12-08 | Hard-case set | Eval only, never trained on; pool = test + the 60k images outside the subset; 8 tags (night, rainy, snowy, foggy, tunnel, rider, many_small, heavy_occlusion), ≤ 500 images per tag, seed 42 (3,157 images) |
+| 2026-12-08 | Hard-case thresholds | many_small: ≥ N small boxes, N = p90 of the 20k subset = 20 (in `params.yaml`); heavy_occlusion: ≥ 70% of boxes occluded on images with ≥ 5 boxes |
+| 2026-12-08 | Data versioning | DVC pipeline (`dvc.yaml` stage `make_splits`, settings in `params.yaml`); remote = plain folder on mounted Drive `MyDrive/perception-service/dvc-store/` (DVC's built-in Google Drive login is blocked by Google) |
+| 2026-12-08 | Step 6 code | `src/perception/data/splits.py`, `hard_cases.py`, `make_splits.py`, `notebooks/04_make_splits.ipynb`, `dvc.yaml`, `params.yaml`, `tests/test_splits.py` |
