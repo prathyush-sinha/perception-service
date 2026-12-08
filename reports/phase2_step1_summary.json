@@ -1,0 +1,52 @@
+{
+  "zip": "data/images/images_subset.zip",
+  "images": 23053,
+  "bytes": 1341550295,
+  "sha256": "d591a33e86156c986dcf04d8b5c8f152625bcbd20d38ef7bd6763690965211bb",
+  "boxes_per_split_and_class": {
+    "train": {
+      "images": 15020,
+      "images_no_target_box": 94,
+      "car": 153297,
+      "truck": 6379,
+      "bus": 2539,
+      "person": 20004,
+      "rider": 935,
+      "bike": 1522,
+      "motor": 644
+    },
+    "val": {
+      "images": 2500,
+      "images_no_target_box": 15,
+      "car": 25597,
+      "truck": 1125,
+      "bus": 400,
+      "person": 3214,
+      "rider": 151,
+      "bike": 209,
+      "motor": 109
+    },
+    "test": {
+      "images": 2480,
+      "images_no_target_box": 20,
+      "car": 25186,
+      "truck": 1028,
+      "bus": 405,
+      "person": 3194,
+      "rider": 159,
+      "bike": 271,
+      "motor": 116
+    },
+    "hard_cases": {
+      "images": 3157,
+      "images_no_target_box": 12,
+      "car": 35380,
+      "truck": 1464,
+      "bus": 535,
+      "person": 5899,
+      "rider": 798,
+      "bike": 838,
+      "motor": 314
+    }
+  }
+}
