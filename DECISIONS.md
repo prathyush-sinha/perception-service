@@ -49,3 +49,6 @@ Every project decision agreed on, with its date. The original plan document is g
 | 2026-12-08 | Test-set use | Val for every decision; test evaluated once, at the end of Phase 2 |
 | 2026-12-08 | Training images | Smaller zip on Drive with only the 20k subset + hard-case images, unzipped to Colab local disk each session |
 | 2026-12-08 | Laptop tests | CPU-only torch in `.venv` so pytest covers the Dataset and eval code |
+| 2026-12-08 | Image subset | `MyDrive/perception-service/data/images/images_subset.zip` (23,157 images, native 1280×720, stored) + `images_subset.json` index with sha256; not DVC-tracked, rebuildable from splits + hard cases |
+| 2026-12-08 | Images with no target box | Kept as background-only images (train 94, val 15, test 20) |
+| 2026-12-08 | Step 1 code | `src/perception/data/classes.py`, `image_subset.py`, `dataset.py`, `notebooks/05_prepare_images.ipynb`, `tests/test_dataset.py`; baseline augmentation = horizontal flip only |
