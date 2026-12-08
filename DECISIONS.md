@@ -52,3 +52,4 @@ Every project decision agreed on, with its date. The original plan document is g
 | 2026-12-08 | Image subset | `MyDrive/perception-service/data/images/images_subset.zip` (23,157 images, native 1280×720, stored) + `images_subset.json` index with sha256; not DVC-tracked, rebuildable from splits + hard cases |
 | 2026-12-08 | Images with no target box | Kept as background-only images (train 94, val 15, test 20) |
 | 2026-12-08 | Step 1 code | `src/perception/data/classes.py`, `image_subset.py`, `dataset.py`, `notebooks/05_prepare_images.ipynb`, `tests/test_dataset.py`; baseline augmentation = horizontal flip only |
+| 2026-12-08 | Step 2 code | `src/perception/eval/` (`coco.py`, `metrics.py`, `predictions.py`, `slices.py`), `tests/test_eval.py`; mAP in native 1280×720 via pycocotools; occluded slice ignores other boxes (COCO crowd); small = COCO mAP_small; bootstrap CI only in final reports |

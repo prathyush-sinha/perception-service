@@ -22,7 +22,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
 # CPU torch on the laptop: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-ml = ["torch>=2.3", "torchvision>=0.18", "pillow>=10"]
+ml = ["torch>=2.3", "torchvision>=0.18", "pillow>=10", "pycocotools>=2.0.7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

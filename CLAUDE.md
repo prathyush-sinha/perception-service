@@ -24,7 +24,8 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Step 5: Pandera checks in `src/perception/data/` (`schemas.py`, `checks.py`), run by `notebooks/03_validate_manifest.ipynb`; all 5 check groups pass on the real manifest (0 out-of-bounds boxes, 0 images without boxes; rare classes: rider 0.35%, motor 0.23%, train 0.01%). Note: `image_name` has no `.jpg` extension.
 - Step 6: splits + hard-case set built by the DVC stage `make_splits` (`dvc.yaml`, `params.yaml`, code in `src/perception/data/`), run by `notebooks/04_make_splits.ipynb` on Colab; outputs `data/splits/splits.parquet` (train 15,020 / val 2,500 / test 2,480) and `data/hard_cases/hard_cases.parquet` (3,157 eval-only images); DVC remote `MyDrive/perception-service/dvc-store/`; metrics in `reports/step6_summary.json`.
 - Phase 1 complete. Phase 2 (baseline + eval rigor) agreed 2026-12-08.
-- Phase 2 step 1 done: `notebooks/05_prepare_images.ipynb` built `MyDrive/perception-service/data/images/images_subset.zip` (23,157 images; unzip to Colab disk each session); `BDDDetection` Dataset in `src/perception/data/dataset.py` (7 classes, 960×540). Thin val classes: rider 151 boxes, motor 109. Next: step 2 eval harness.
+- Phase 2 step 1 done: `notebooks/05_prepare_images.ipynb` built `MyDrive/perception-service/data/images/images_subset.zip` (23,157 images; unzip to Colab disk each session); `BDDDetection` Dataset in `src/perception/data/dataset.py` (7 classes, 960×540). Thin val classes: rider 151 boxes, motor 109.
+- Phase 2 step 2 done (code): eval harness in `src/perception/eval/` (pycocotools, native 1280×720, per class / slice / hard-case tag). Next: step 3 B0 pretrained baseline.
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -36,7 +37,7 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 
 ## Phase 2 plan (baseline + eval rigor)
 1. (done) Training data prep: smaller zip on Drive with only the 20k subset + 3,157 hard-case images (unzipped to Colab disk each session); PyTorch Dataset over the splits, degenerate boxes dropped
-2. Eval harness: pycocotools mAP@.5 and @.5:.95, overall, per class, per slice (day/night/rain/small/occluded) and per hard-case tag
+2. (done) Eval harness: pycocotools mAP@.5 and @.5:.95, overall, per class, per slice (day/night/rain/small/occluded) and per hard-case tag
 3. B0 pretrained baseline: COCO weights, no training, classes mapped; first val numbers
 4. Training pipeline: Lightning + Hydra + MLflow, checkpoint to Drive every epoch with resume; smoke run on 200 images
 5. B1 fine-tune, must beat B0 on val; B1 is the baseline for all ablations
