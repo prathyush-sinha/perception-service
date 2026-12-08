@@ -151,3 +151,11 @@ def test_subset_zip_missing_image_raises(tmp_path):
         zf.writestr("bdd100k/images/100k/train/a.jpg", b"x")
     with pytest.raises(FileNotFoundError, match="1 images"):
         build_subset_zip(src, ["a", "zz"], tmp_path / "out.zip")
+
+
+def test_dataset_accepts_already_filtered_boxes(images_dir, objects):
+    # The notebook passes load_boxes() output (no is_degenerate column) to the Dataset.
+    pre = filter_boxes(objects)
+    assert "is_degenerate" not in pre.columns
+    _, target = BDDDetection(images_dir, ["a"], pre)[0]
+    assert target["labels"].tolist() == [CLASS_TO_ID["car"], CLASS_TO_ID["rider"]]

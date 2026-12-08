@@ -57,7 +57,11 @@ def load_boxes(manifest_dir: str | Path, names: list[str] | None = None) -> pd.D
 
 
 def filter_boxes(objects: pd.DataFrame, names: list[str] | None = None) -> pd.DataFrame:
-    keep = objects["category"].astype(str).isin(CLASS_TO_ID) & ~objects["is_degenerate"].astype(bool)
+    """Keep target classes and non-degenerate boxes. Safe to call twice: an already
+    filtered frame (no `is_degenerate` column) is just re-filtered on class and names."""
+    keep = objects["category"].astype(str).isin(CLASS_TO_ID)
+    if "is_degenerate" in objects.columns:
+        keep &= ~objects["is_degenerate"].astype(bool)
     if names is not None:
         keep &= objects["image_name"].isin(set(names))
     out = objects.loc[keep, ["image_name", "category", "x1", "y1", "x2", "y2"]].copy()
