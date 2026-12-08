@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
+
+# Data and models (versioned with DVC or kept on Drive, never in git)
+/data/
+*.parquet
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Spark
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Experiment tracking
+mlruns/
+
+# Notebooks and editors
+.ipynb_checkpoints/
+.vscode/
+.idea/
