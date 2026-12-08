@@ -32,3 +32,6 @@ Every project decision agreed on, with its date. The original plan document is g
 | 2026-12-08 | Neon schema | Tables `images` + `objects` (weather/scene/timeofday only on `images`); view `objects_clean` drops degenerate boxes |
 | 2026-12-08 | DB secret | `NEON_DATABASE_URL` from a Colab secret or getpass (Colab) and `.env` (laptop); never in committed files or chat |
 | 2026-12-08 | Step 4 code | Colab notebook `notebooks/02_load_neon.ipynb` + `sql/01_schema.sql`, `sql/02_slice_queries.sql` |
+| 2026-12-08 | Data checks | pandas + Pandera on Colab; every problem in a group is collected, then the run stops at the first failing group |
+| 2026-12-08 | Check limits | Degenerate and out-of-bounds (outside 1280×720) boxes each ≤ 0.1%; a class missing from a split fails; a class under 0.5% of a split only warns |
+| 2026-12-08 | Step 5 code | `src/perception/data/schemas.py`, `src/perception/data/checks.py`, `notebooks/03_validate_manifest.ipynb`, `tests/test_checks.py` |
