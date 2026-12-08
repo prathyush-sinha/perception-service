@@ -27,3 +27,4 @@ Every project decision agreed on, with its date. The original plan document is g
 | 2026-12-08 | Manifest categories | Keep all 10 box2d categories; filter to target classes later |
 | 2026-12-08 | Dropped labels | poly2d labels (lanes, drivable area) are not in the manifest |
 | 2026-12-08 | Step 3 code | Self-contained Colab notebook `notebooks/01_build_manifest.ipynb`; no local PySpark |
+| 2026-12-08 | Degenerate boxes | Zero-width/height boxes (447 of 1,473,983, ~0.03%) are kept in the manifest with `is_degenerate = true`; excluded from per-image counts; filtered later |
