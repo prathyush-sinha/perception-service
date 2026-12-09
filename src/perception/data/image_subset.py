@@ -89,3 +89,28 @@ def verify_zip(out_zip: str | Path, index_path: str | Path, check_hash: bool = T
         raise ValueError(f"zip has {len(members)} images, index lists {index['images']}")
     if check_hash and sha256(out_zip) != index["sha256"]:
         raise ValueError("sha256 does not match the index")
+
+
+def ensure_local_images(
+    drive_zip: str | Path, index_path: str | Path, local_root: str | Path = "/content/local"
+) -> Path:
+    """Copy the subset zip from Drive to local disk, check it and unzip it, once per
+    session. Returns the folder with `<image_name>.jpg` files. Skips work already done."""
+    import shutil
+
+    local_root = Path(local_root)
+    images_dir = local_root / ARCNAME_DIR
+    expected = json.loads(Path(index_path).read_text())["images"]
+    if images_dir.exists() and sum(1 for _ in images_dir.glob("*.jpg")) == expected:
+        return images_dir
+    local_root.mkdir(parents=True, exist_ok=True)
+    local_zip = local_root / Path(drive_zip).name
+    if not local_zip.exists():
+        shutil.copy(drive_zip, local_zip)
+    verify_zip(local_zip, index_path)
+    with zipfile.ZipFile(local_zip) as zf:
+        zf.extractall(local_root)
+    n = sum(1 for _ in images_dir.glob("*.jpg"))
+    if n != expected:
+        raise RuntimeError(f"unzipped {n} images, index says {expected}")
+    return images_dir
