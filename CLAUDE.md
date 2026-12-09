@@ -25,7 +25,8 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Step 6: splits + hard-case set built by the DVC stage `make_splits` (`dvc.yaml`, `params.yaml`, code in `src/perception/data/`), run by `notebooks/04_make_splits.ipynb` on Colab; outputs `data/splits/splits.parquet` (train 15,020 / val 2,500 / test 2,480) and `data/hard_cases/hard_cases.parquet` (3,157 eval-only images); DVC remote `MyDrive/perception-service/dvc-store/`; metrics in `reports/step6_summary.json`.
 - Phase 1 complete. Phase 2 (baseline + eval rigor) agreed 2026-12-08.
 - Phase 2 step 1 done: `notebooks/05_prepare_images.ipynb` built `MyDrive/perception-service/data/images/images_subset.zip` (23,157 images; unzip to Colab disk each session); `BDDDetection` Dataset in `src/perception/data/dataset.py` (7 classes, 960×540). Thin val classes: rider 151 boxes, motor 109.
-- Phase 2 step 2 done (code): eval harness in `src/perception/eval/` (pycocotools, native 1280×720, per class / slice / hard-case tag). Next: step 3 B0 pretrained baseline.
+- Phase 2 step 2 done (code): eval harness in `src/perception/eval/` (pycocotools, native 1280×720, per class / slice / hard-case tag). 
+- Phase 2 step 3 done: B0 (COCO Faster R-CNN v2, no training) via `notebooks/06_baseline_b0.ipynb`; val mAP 0.250 / mAP50 0.437 / small 0.070, night 0.184, rider 0 (87 of 151 riders called "person"); hard-case set 0.225; `reports/b0_summary.json`. Next: step 4 training pipeline.
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -38,7 +39,7 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 ## Phase 2 plan (baseline + eval rigor)
 1. (done) Training data prep: smaller zip on Drive with only the 20k subset + 3,157 hard-case images (unzipped to Colab disk each session); PyTorch Dataset over the splits, degenerate boxes dropped
 2. (done) Eval harness: pycocotools mAP@.5 and @.5:.95, overall, per class, per slice (day/night/rain/small/occluded) and per hard-case tag
-3. B0 pretrained baseline: COCO weights, no training, classes mapped; first val numbers
+3. (done) B0 pretrained baseline: COCO weights, no training, classes mapped; first val numbers
 4. Training pipeline: Lightning + Hydra + MLflow, checkpoint to Drive every epoch with resume; smoke run on 200 images
 5. B1 fine-tune, must beat B0 on val; B1 is the baseline for all ablations
 6. Eval rigor on B1: per-slice report, calibration (ECE + reliability diagram, before/after temperature scaling), failure gallery by error type

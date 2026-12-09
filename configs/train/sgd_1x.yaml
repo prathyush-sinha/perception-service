@@ -1,0 +1,13 @@
+# Standard "1x" detection recipe, scaled to batch 8.
+epochs: 12
+lr: 0.01
+momentum: 0.9
+weight_decay: 1.0e-4
+warmup_iters: 500
+warmup_factor: 0.001
+lr_steps: [8, 11]          # epochs where lr is multiplied by lr_gamma
+lr_gamma: 0.1
+precision: 16-mixed        # fp16 AMP on GPU; use 32-true on CPU
+accelerator: auto
+val_every_n_epochs: 1
+last_ckpt_every_n_steps: 500   # mid-epoch safety copy of last.ckpt

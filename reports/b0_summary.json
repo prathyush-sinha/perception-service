@@ -1,0 +1,76 @@
+{
+  "model": "fasterrcnn_resnet50_fpn_v2 COCO_V1, no training, COCO->ours class map (no rider)",
+  "input_size": [
+    960,
+    540
+  ],
+  "score_thresh": 0.0,
+  "max_dets": 100,
+  "val": {
+    "images": 2500.0,
+    "gt_boxes": 30805.0,
+    "mAP": 0.2504,
+    "mAP50": 0.4372,
+    "mAP75": 0.2469,
+    "mAP_small": 0.0699,
+    "mAP_medium": 0.2472,
+    "mAP_large": 0.4429,
+    "AR100": 0.3948,
+    "AP_car": 0.378,
+    "AP_truck": 0.3422,
+    "AP_bus": 0.3735,
+    "AP_person": 0.2845,
+    "AP_rider": 0.0,
+    "AP_bike": 0.2045,
+    "AP_motor": 0.1701
+  },
+  "val_slices_mAP": {
+    "all": 0.2504,
+    "occluded": 0.1698,
+    "day": 0.2754,
+    "night": 0.1844,
+    "dawn_dusk": 0.239,
+    "rainy": 0.2279,
+    "snowy": 0.2412
+  },
+  "hard": {
+    "images": 3157.0,
+    "gt_boxes": 45228.0,
+    "mAP": 0.2247,
+    "mAP50": 0.4078,
+    "mAP75": 0.2148,
+    "mAP_small": 0.0642,
+    "mAP_medium": 0.2369,
+    "mAP_large": 0.4302,
+    "AR100": 0.3658,
+    "AP_car": 0.3615,
+    "AP_truck": 0.2974,
+    "AP_bus": 0.3211,
+    "AP_person": 0.2432,
+    "AP_rider": 0.0,
+    "AP_bike": 0.1953,
+    "AP_motor": 0.1545
+  },
+  "hard_slices_mAP": {
+    "all": 0.2247,
+    "occluded": 0.1575,
+    "day": 0.2399,
+    "night": 0.1875,
+    "dawn_dusk": 0.2394,
+    "rainy": 0.2298,
+    "snowy": 0.2421,
+    "hard_night": 0.1875,
+    "hard_rainy": 0.2298,
+    "hard_snowy": 0.2421,
+    "hard_foggy": 0.2933,
+    "hard_tunnel": 0.2594,
+    "hard_rider": 0.2307,
+    "hard_many_small": 0.2145,
+    "hard_heavy_occlusion": 0.2087
+  },
+  "rider_as_person_val": {
+    "rider_as_person_hits": 87,
+    "confident_person_dets": 2893,
+    "gt_riders": 151
+  }
+}

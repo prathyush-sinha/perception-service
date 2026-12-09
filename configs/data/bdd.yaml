@@ -1,0 +1,6 @@
+input_size: [960, 540]     # DECISIONS.md "Input size"
+hflip_prob: 0.5            # baseline augmentation: horizontal flip only
+batch_size: 8
+num_workers: 2
+train_limit: null          # e.g. 200 for the smoke run (random sample, seeded)
+val_limit: null

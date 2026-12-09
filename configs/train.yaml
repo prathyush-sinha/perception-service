@@ -1,0 +1,32 @@
+# Main training config (Phase 2, step 4). Compose with an experiment:
+#   python -m perception.train.run experiment=smoke
+defaults:
+  - data: bdd
+  - model: frcnn_v2
+  - train: sgd_1x
+  - _self_
+  - experiment: null
+
+seed: 42
+run_name: ???            # set by the experiment; outputs go to ${paths.runs}/${run_name}
+
+paths:
+  drive: /content/drive/MyDrive/perception-service
+  manifest: ${paths.drive}/data/manifest
+  splits: data/splits/splits.parquet          # from `dvc pull`
+  images_dir: /content/local/images           # from ensure_local_images()
+  runs: ${paths.drive}/runs
+  run_dir: ${paths.runs}/${run_name}
+
+tracking:
+  enabled: true
+  uri: ${oc.env:MLFLOW_TRACKING_URI,null}     # Neon `mlflow` database (set by the notebook)
+  experiment: perception-detector
+  artifact_root: ${paths.drive}/mlflow-artifacts
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  job:
+    chdir: false

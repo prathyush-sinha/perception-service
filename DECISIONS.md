@@ -53,3 +53,6 @@ Every project decision agreed on, with its date. The original plan document is g
 | 2026-12-08 | Images with no target box | Kept as background-only images (train 94, val 15, test 20) |
 | 2026-12-08 | Step 1 code | `src/perception/data/classes.py`, `image_subset.py`, `dataset.py`, `notebooks/05_prepare_images.ipynb`, `tests/test_dataset.py`; baseline augmentation = horizontal flip only |
 | 2026-12-08 | Step 2 code | `src/perception/eval/` (`coco.py`, `metrics.py`, `predictions.py`, `slices.py`), `tests/test_eval.py`; mAP in native 1280×720 via pycocotools; occluded slice ignores other boxes (COCO crowd); small = COCO mAP_small; bootstrap CI only in final reports |
+| 2026-12-09 | B0 rider | No rider rule: B0 rider AP = 0; report the rider-as-person count instead (val: 87 of 151 riders) |
+| 2026-12-09 | B0 result | Val mAP 0.250 / mAP50 0.437 / mAP_small 0.070; hard-case set mAP 0.225; results in Drive `runs/b0/`, summary `reports/b0_summary.json` |
+| 2026-12-09 | Step 3 code | `src/perception/models/` (`detector.py`, `coco_map.py`), `src/perception/eval/inference.py`, `ensure_local_images()`, `notebooks/06_baseline_b0.ipynb`, `tests/test_models.py`; B0 drops other COCO classes before the top 100, score threshold 0, fp32 |

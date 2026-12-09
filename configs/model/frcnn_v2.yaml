@@ -1,0 +1,3 @@
+name: fasterrcnn_resnet50_fpn_v2
+pretrained: true           # COCO weights, new 8-class box head
+trainable_backbone_layers: 3
