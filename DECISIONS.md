@@ -61,3 +61,7 @@ Every project decision agreed on, with its date. The original plan document is g
 | 2026-12-09 | Checkpoints | Drive `runs/<run>/ckpts/`: `best.ckpt` (val mAP) + `last.ckpt` (each epoch and every 500 steps); re-running the same command resumes |
 | 2026-12-09 | MLflow | Neon database `mlflow` (Colab secret `NEON_MLFLOW_URL`), artifacts in Drive `mlflow-artifacts/`; params logged on first start only; B0 logged as run `b0` |
 | 2026-12-09 | Step 4 code | `src/perception/train/` (`module`, `datamodule`, `run`, `tracking`), `configs/`, `notebooks/07_train.ipynb`, `tests/test_train.py`; smoke run passed (T4: 1.19 it/s at batch 8) |
+| 2026-12-09 | B1 recipe | `configs/experiment/b1.yaml`: 6 epochs, lr 0.01 ×0.1 at epochs 4 and 5, batch 8, fp16 AMP, hflip, seed 42; this is the fixed budget for every ablation |
+| 2026-12-09 | B1 result | Val mAP 0.340 / mAP50 0.596 / mAP_small 0.112 (B0: 0.250 / 0.437 / 0.070); rider AP50 0.464; hard-case set 0.317; passes the "beats B0" rule; summary `reports/b1_summary.json` |
+| 2026-12-09 | "Beats B0" rule | Val mAP above B0, no class AP50 more than 0.02 below B0, rider AP50 > 0 |
+| 2026-12-09 | Step 5 code | `configs/experiment/b1.yaml`, `src/perception/eval/run_eval.py`, `notebooks/08_b1.ipynb`, `tests/test_run_eval.py`, `tests/conftest.py` |

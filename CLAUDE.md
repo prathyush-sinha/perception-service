@@ -27,7 +27,8 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 2 step 1 done: `notebooks/05_prepare_images.ipynb` built `MyDrive/perception-service/data/images/images_subset.zip` (23,157 images; unzip to Colab disk each session); `BDDDetection` Dataset in `src/perception/data/dataset.py` (7 classes, 960×540). Thin val classes: rider 151 boxes, motor 109.
 - Phase 2 step 2 done (code): eval harness in `src/perception/eval/` (pycocotools, native 1280×720, per class / slice / hard-case tag). 
 - Phase 2 step 3 done: B0 (COCO Faster R-CNN v2, no training) via `notebooks/06_baseline_b0.ipynb`; val mAP 0.250 / mAP50 0.437 / small 0.070, night 0.184, rider 0 (87 of 151 riders called "person"); hard-case set 0.225; `reports/b0_summary.json`. 
-- Phase 2 step 4 done: training pipeline (`src/perception/train/`, `configs/`, `notebooks/07_train.ipynb`); smoke run passed incl. resume; MLflow on Neon db `mlflow`. T4 speed 1.19 it/s at batch 8 (~26 min/epoch on full train + ~6 min val). Next: step 5 B1 fine-tune.
+- Phase 2 step 4 done: training pipeline (`src/perception/train/`, `configs/`, `notebooks/07_train.ipynb`); smoke run passed incl. resume; MLflow on Neon db `mlflow`. T4 speed 1.19 it/s at batch 8 (~26 min/epoch on full train + ~6 min val). 
+- Phase 2 step 5 done: B1 fine-tune (`configs/experiment/b1.yaml`, `notebooks/08_b1.ipynb`); val mAP 0.340 / mAP50 0.596 / small 0.112, rider AP50 0.464, night 0.295; hard-case set 0.317; Drive `runs/b1/`, MLflow run `b1`, `reports/b1_summary.json`. B1 is the ablation baseline. Next: step 6 eval rigor.
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -42,6 +43,6 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 2. (done) Eval harness: pycocotools mAP@.5 and @.5:.95, overall, per class, per slice (day/night/rain/small/occluded) and per hard-case tag
 3. (done) B0 pretrained baseline: COCO weights, no training, classes mapped; first val numbers
 4. (done) Training pipeline: Lightning + Hydra + MLflow, checkpoint to Drive every epoch with resume; smoke run on 200 images
-5. B1 fine-tune, must beat B0 on val; B1 is the baseline for all ablations
+5. (done) B1 fine-tune, must beat B0 on val; B1 is the baseline for all ablations
 6. Eval rigor on B1: per-slice report, calibration (ECE + reliability diagram, before/after temperature scaling), failure gallery by error type
 7. Ablation protocol (fixed splits, budget, 2-3 seeds), B1 test numbers, Phase 2 summary
