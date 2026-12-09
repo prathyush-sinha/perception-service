@@ -14,9 +14,8 @@ import io
 import numpy as np
 import pandas as pd
 from perception.data.classes import CLASS_TO_ID, CLASSES
-from pycocotools.cocoeval import COCOeval
-
 from perception.eval.coco import build_coco_gt, detections_to_coco
+from pycocotools.cocoeval import COCOeval
 
 SUMMARY_KEYS = ["mAP", "mAP50", "mAP75", "mAP_small", "mAP_medium", "mAP_large"]
 _STATS_INDEX = {"mAP": 0, "mAP50": 1, "mAP75": 2, "mAP_small": 3, "mAP_medium": 4,
@@ -94,4 +93,56 @@ def bootstrap_ci(
         "value": [point[k] for k in keys],
         "ci_low": np.nanpercentile(arr, 100 * alpha / 2, axis=0),
         "ci_high": np.nanpercentile(arr, 100 * (1 - alpha / 2), axis=0),
+    }, index=keys)
+
+
+def paired_bootstrap(
+    boxes: pd.DataFrame,
+    dets_a: pd.DataFrame,
+    dets_b: pd.DataFrame,
+    names: list[str],
+    keys: list[str],
+    n: int = 100,
+    seed: int = 42,
+    alpha: float = 0.05,
+    ignore: pd.Series | None = None,
+    min_score: float = 0.0,
+    progress: bool = False,
+) -> pd.DataFrame:
+    """Bootstrap CIs for model A, model B and B - A on the *same* resampled images.
+
+    Point values use all detections; resamples use detections with score >= `min_score`
+    (0.05 makes each eval ~3x faster and moves mAP by well under 0.005). Returns one row
+    per key: a, b, delta and their percentile CIs.
+    """
+    rng = np.random.default_rng(seed)
+    da = dets_a[dets_a["score"] >= min_score]
+    db = dets_b[dets_b["score"] >= min_score]
+    it = range(n)
+    if progress:
+        from tqdm.auto import tqdm
+        it = tqdm(it, desc="bootstrap")
+    draws_a, draws_b = [], []
+    for _ in it:
+        sample = list(rng.choice(names, size=len(names), replace=True))
+        ma = evaluate(boxes, da, sample, ignore=ignore)
+        mb = evaluate(boxes, db, sample, ignore=ignore)
+        draws_a.append([ma[k] for k in keys])
+        draws_b.append([mb[k] for k in keys])
+    a, b = np.array(draws_a, float), np.array(draws_b, float)
+    pa, pb = evaluate(boxes, dets_a, names, ignore=ignore), evaluate(boxes, dets_b, names, ignore=ignore)
+    lo, hi = 100 * alpha / 2, 100 * (1 - alpha / 2)
+
+    def pct(x, q):
+        import warnings
+
+        with warnings.catch_warnings():  # all-NaN columns (class absent in a slice) -> NaN
+            warnings.simplefilter("ignore", RuntimeWarning)
+            return np.nanpercentile(x, q, axis=0)
+
+    return pd.DataFrame({
+        "a": [pa[k] for k in keys], "a_ci_low": pct(a, lo), "a_ci_high": pct(a, hi),
+        "b": [pb[k] for k in keys], "b_ci_low": pct(b, lo), "b_ci_high": pct(b, hi),
+        "delta": [pb[k] - pa[k] for k in keys],
+        "delta_ci_low": pct(b - a, lo), "delta_ci_high": pct(b - a, hi),
     }, index=keys)
