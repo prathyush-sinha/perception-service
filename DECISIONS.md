@@ -56,3 +56,8 @@ Every project decision agreed on, with its date. The original plan document is g
 | 2026-12-09 | B0 rider | No rider rule: B0 rider AP = 0; report the rider-as-person count instead (val: 87 of 151 riders) |
 | 2026-12-09 | B0 result | Val mAP 0.250 / mAP50 0.437 / mAP_small 0.070; hard-case set mAP 0.225; results in Drive `runs/b0/`, summary `reports/b0_summary.json` |
 | 2026-12-09 | Step 3 code | `src/perception/models/` (`detector.py`, `coco_map.py`), `src/perception/eval/inference.py`, `ensure_local_images()`, `notebooks/06_baseline_b0.ipynb`, `tests/test_models.py`; B0 drops other COCO classes before the top 100, score threshold 0, fp32 |
+| 2026-12-09 | Training stack | Lightning module + Hydra configs (`configs/`), run as `python -m perception.train.run experiment=<name>` from Colab; training code lives in `src/`, not notebooks |
+| 2026-12-09 | Default recipe | SGD (momentum 0.9, wd 1e-4), lr 0.01 at batch 8, 500-step warmup, ×0.1 at epochs 8 and 11 of 12, fp16 AMP, horizontal flip |
+| 2026-12-09 | Checkpoints | Drive `runs/<run>/ckpts/`: `best.ckpt` (val mAP) + `last.ckpt` (each epoch and every 500 steps); re-running the same command resumes |
+| 2026-12-09 | MLflow | Neon database `mlflow` (Colab secret `NEON_MLFLOW_URL`), artifacts in Drive `mlflow-artifacts/`; params logged on first start only; B0 logged as run `b0` |
+| 2026-12-09 | Step 4 code | `src/perception/train/` (`module`, `datamodule`, `run`, `tracking`), `configs/`, `notebooks/07_train.ipynb`, `tests/test_train.py`; smoke run passed (T4: 1.19 it/s at batch 8) |

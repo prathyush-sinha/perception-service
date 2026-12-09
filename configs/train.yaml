@@ -8,12 +8,14 @@ defaults:
   - experiment: null
 
 seed: 42
+eval_set: val            # for `python -m perception.eval.run_eval`: val | hard
 run_name: ???            # set by the experiment; outputs go to ${paths.runs}/${run_name}
 
 paths:
   drive: /content/drive/MyDrive/perception-service
   manifest: ${paths.drive}/data/manifest
   splits: data/splits/splits.parquet          # from `dvc pull`
+  hard_cases: data/hard_cases/hard_cases.parquet
   images_dir: /content/local/images           # from ensure_local_images()
   runs: ${paths.drive}/runs
   run_dir: ${paths.runs}/${run_name}
