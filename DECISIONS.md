@@ -74,3 +74,6 @@ Every project decision agreed on, with its date. The original plan document is g
 | 2026-12-10 | B1 test result | Test used once (2,480 images, 200 resamples, no cut-off): B1 mAP 0.337 [0.321, 0.354] vs B0 0.251; Δ +0.086 [0.074, 0.100]; matches val; motor Δ not significant (+0.010 [−0.070, 0.078]) |
 | 2026-12-10 | Calibration (Platt) | Platt a = 0.94, b = −1.55, fit on val; test ECE 0.156 → 0.006 (temperature 0.160); every class ≤ 0.036; Platt is the serving calibration step (mAP unchanged) |
 | 2026-12-10 | Step 7 code | `paired_bootstrap()` n_jobs in `metrics.py`, `fit_platt`/`apply_platt` in `calibration.py`, test guard in `run_eval.py` (`+allow_test=true`), `tests/test_step7.py`, `experiments/protocol.md`, `experiments/results.csv`, `notebooks/10_seeds_and_test.ipynb`; outputs `reports/b1_test_report.json`, `reports/figures/b1_test_reliability.png`, `reports/phase2_summary.md` |
+| 2026-12-10 | Phase 3 scope | Ablations, 6 steps (listed in `CLAUDE.md`): A1 input size, A2 rare-class sampling, A3 GIoU; night augmentation dropped; Ray Tune kept as an optional last step on the B2 recipe |
+| 2026-12-10 | Rare-class method | Repeat-factor sampling, not focal loss (focal loss suits one-stage detectors; Faster R-CNN already balances its samples) |
+| 2026-12-10 | Depth head | Moved to Phase 4 (new feature, not an ablation; would muddle the ablation table) |

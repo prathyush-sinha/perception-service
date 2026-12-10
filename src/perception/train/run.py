@@ -48,6 +48,12 @@ def _logger(cfg: DictConfig, run_dir: Path):
     return logger, previous is not None
 
 
+def _gpu_name() -> str:
+    import torch
+
+    return torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
+
+
 def train(cfg: DictConfig) -> dict:
     L.seed_everything(cfg.seed, workers=True)
     run_dir = Path(cfg.paths.run_dir)
@@ -68,6 +74,10 @@ def train(cfg: DictConfig) -> dict:
         else:
             logger.log_hyperparams(OmegaConf.to_container(cfg, resolve=True))
         logger.experiment.log_artifact(logger.run_id, str(run_dir / "config.yaml"))
+        # Protocol tags (experiments/protocol.md): what changed vs B1, seed, GPU of the last start.
+        tags = {"change": cfg.get("change", "none"), "seed": cfg.seed, "gpu": _gpu_name()}
+        for k, v in tags.items():
+            logger.experiment.set_tag(logger.run_id, k, str(v))
 
     best = ModelCheckpoint(dirpath=ckpt_dir, filename="best", monitor="val/mAP", mode="max",
                            save_top_k=1, save_last=True, enable_version_counter=False)

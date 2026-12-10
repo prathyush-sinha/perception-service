@@ -10,6 +10,7 @@ defaults:
 seed: 42
 eval_set: val            # for `python -m perception.eval.run_eval`: val | hard
 run_name: ???            # set by the experiment; outputs go to ${paths.runs}/${run_name}
+change: none             # Phase 3: the one change vs B1 (MLflow tag `change`, experiments/protocol.md)
 
 paths:
   drive: /content/drive/MyDrive/perception-service

@@ -1,0 +1,12 @@
+# @package _global_
+# A1 (Phase 3): input size 960x540 -> native 1280x720 (no resize). Everything else = B1.
+# Target metric: mAP_small. Seeds (experiments/protocol.md):
+#   python -m perception.train.run experiment=a1_size seed=42 run_name=a1_size_s42
+#   python -m perception.train.run experiment=a1_size seed=43 run_name=a1_size_s43
+defaults:
+  - b1
+  - _self_
+run_name: a1_size
+change: input_1280x720
+data:
+  input_size: [1280, 720]
