@@ -1,0 +1,303 @@
+{
+  "test_images": 2480,
+  "bootstrap": {
+    "n": 200,
+    "seed": 42,
+    "min_score": 0.0
+  },
+  "b1_seed_noise_val": {
+    "val_mAP": {
+      "mean": 0.3385,
+      "std": 0.0014
+    },
+    "val_mAP50": {
+      "mean": 0.5914,
+      "std": 0.0045
+    },
+    "val_mAP_small": {
+      "mean": 0.1136,
+      "std": 0.0016
+    },
+    "AP50_rider": {
+      "mean": 0.469,
+      "std": 0.0063
+    },
+    "AP50_motor": {
+      "mean": 0.4195,
+      "std": 0.0272
+    }
+  },
+  "test_overall_ci": {
+    "mAP": {
+      "a": 0.2507,
+      "a_ci_low": 0.2421,
+      "a_ci_high": 0.2634,
+      "b": 0.3369,
+      "b_ci_low": 0.3209,
+      "b_ci_high": 0.354,
+      "delta": 0.0862,
+      "delta_ci_low": 0.0737,
+      "delta_ci_high": 0.0998
+    },
+    "mAP50": {
+      "a": 0.4384,
+      "a_ci_low": 0.422,
+      "a_ci_high": 0.4605,
+      "b": 0.592,
+      "b_ci_low": 0.567,
+      "b_ci_high": 0.6183,
+      "delta": 0.1536,
+      "delta_ci_low": 0.1312,
+      "delta_ci_high": 0.179
+    },
+    "mAP75": {
+      "a": 0.2391,
+      "a_ci_low": 0.2262,
+      "a_ci_high": 0.2574,
+      "b": 0.3253,
+      "b_ci_low": 0.3064,
+      "b_ci_high": 0.3489,
+      "delta": 0.0863,
+      "delta_ci_low": 0.0692,
+      "delta_ci_high": 0.105
+    },
+    "mAP_small": {
+      "a": 0.0685,
+      "a_ci_low": 0.0608,
+      "a_ci_high": 0.0842,
+      "b": 0.1151,
+      "b_ci_low": 0.1027,
+      "b_ci_high": 0.1427,
+      "delta": 0.0465,
+      "delta_ci_low": 0.0342,
+      "delta_ci_high": 0.0667
+    },
+    "AR100": {
+      "a": 0.3954,
+      "a_ci_low": 0.3846,
+      "a_ci_high": 0.4058,
+      "b": 0.4904,
+      "b_ci_low": 0.4755,
+      "b_ci_high": 0.5072,
+      "delta": 0.095,
+      "delta_ci_low": 0.0833,
+      "delta_ci_high": 0.1077
+    },
+    "AP50_car": {
+      "a": 0.6947,
+      "a_ci_low": 0.6851,
+      "a_ci_high": 0.7018,
+      "b": 0.8033,
+      "b_ci_low": 0.7948,
+      "b_ci_high": 0.8089,
+      "delta": 0.1086,
+      "delta_ci_low": 0.1031,
+      "delta_ci_high": 0.1137
+    },
+    "AP50_truck": {
+      "a": 0.4891,
+      "a_ci_low": 0.4581,
+      "a_ci_high": 0.5249,
+      "b": 0.6181,
+      "b_ci_low": 0.5935,
+      "b_ci_high": 0.6522,
+      "delta": 0.129,
+      "delta_ci_low": 0.1054,
+      "delta_ci_high": 0.1515
+    },
+    "AP50_bus": {
+      "a": 0.5206,
+      "a_ci_low": 0.4715,
+      "a_ci_high": 0.5678,
+      "b": 0.6264,
+      "b_ci_low": 0.5785,
+      "b_ci_high": 0.6716,
+      "delta": 0.1057,
+      "delta_ci_low": 0.0789,
+      "delta_ci_high": 0.1389
+    },
+    "AP50_person": {
+      "a": 0.5799,
+      "a_ci_low": 0.555,
+      "a_ci_high": 0.6062,
+      "b": 0.6701,
+      "b_ci_low": 0.6463,
+      "b_ci_high": 0.6943,
+      "delta": 0.0902,
+      "delta_ci_low": 0.076,
+      "delta_ci_high": 0.104
+    },
+    "AP50_rider": {
+      "a": 0.0,
+      "a_ci_low": 0.0,
+      "a_ci_high": 0.0,
+      "b": 0.4836,
+      "b_ci_low": 0.3906,
+      "b_ci_high": 0.5752,
+      "delta": 0.4836,
+      "delta_ci_low": 0.3906,
+      "delta_ci_high": 0.5752
+    },
+    "AP50_bike": {
+      "a": 0.3491,
+      "a_ci_low": 0.2932,
+      "a_ci_high": 0.4188,
+      "b": 0.4977,
+      "b_ci_low": 0.4421,
+      "b_ci_high": 0.5647,
+      "delta": 0.1485,
+      "delta_ci_low": 0.0863,
+      "delta_ci_high": 0.2105
+    },
+    "AP50_motor": {
+      "a": 0.4351,
+      "a_ci_low": 0.3457,
+      "a_ci_high": 0.5436,
+      "b": 0.4447,
+      "b_ci_low": 0.3438,
+      "b_ci_high": 0.5609,
+      "delta": 0.0096,
+      "delta_ci_low": -0.0697,
+      "delta_ci_high": 0.0781
+    }
+  },
+  "test_slices_mAP_ci": {
+    "occluded": {
+      "images": 2480.0,
+      "a": 0.1701,
+      "a_ci_low": 0.1609,
+      "a_ci_high": 0.1864,
+      "b": 0.2625,
+      "b_ci_low": 0.2469,
+      "b_ci_high": 0.2837,
+      "delta": 0.0924,
+      "delta_ci_low": 0.0785,
+      "delta_ci_high": 0.1079
+    },
+    "day": {
+      "images": 1306.0,
+      "a": 0.2728,
+      "a_ci_low": 0.2573,
+      "a_ci_high": 0.2888,
+      "b": 0.3553,
+      "b_ci_low": 0.3365,
+      "b_ci_high": 0.376,
+      "delta": 0.0825,
+      "delta_ci_low": 0.067,
+      "delta_ci_high": 0.0985
+    },
+    "night": {
+      "images": 964.0,
+      "a": 0.1941,
+      "a_ci_low": 0.1729,
+      "a_ci_high": 0.222,
+      "b": 0.2951,
+      "b_ci_low": 0.2698,
+      "b_ci_high": 0.3225,
+      "delta": 0.101,
+      "delta_ci_low": 0.0792,
+      "delta_ci_high": 0.1239
+    },
+    "dawn_dusk": {
+      "images": 204.0,
+      "a": 0.2458,
+      "a_ci_low": 0.2127,
+      "a_ci_high": 0.2982,
+      "b": 0.3308,
+      "b_ci_low": 0.2972,
+      "b_ci_high": 0.3941,
+      "delta": 0.085,
+      "delta_ci_low": 0.0534,
+      "delta_ci_high": 0.1361
+    },
+    "rainy": {
+      "images": 203.0,
+      "a": 0.2727,
+      "a_ci_low": 0.2224,
+      "a_ci_high": 0.3381,
+      "b": 0.3377,
+      "b_ci_low": 0.2688,
+      "b_ci_high": 0.4205,
+      "delta": 0.065,
+      "delta_ci_low": 0.0296,
+      "delta_ci_high": 0.1137
+    },
+    "snowy": {
+      "images": 186.0,
+      "a": 0.2237,
+      "a_ci_low": 0.2057,
+      "a_ci_high": 0.2816,
+      "b": 0.3144,
+      "b_ci_low": 0.2862,
+      "b_ci_high": 0.3883,
+      "delta": 0.0907,
+      "delta_ci_low": 0.0612,
+      "delta_ci_high": 0.1316
+    }
+  },
+  "test_b0": {
+    "mAP": 0.2507,
+    "mAP50": 0.4384,
+    "mAP75": 0.2391,
+    "mAP_small": 0.0685,
+    "AR100": 0.3954,
+    "AP50_car": 0.6947,
+    "AP50_truck": 0.4891,
+    "AP50_bus": 0.5206,
+    "AP50_person": 0.5799,
+    "AP50_rider": 0.0,
+    "AP50_bike": 0.3491,
+    "AP50_motor": 0.4351
+  },
+  "calibration": {
+    "platt_a": 0.9398,
+    "platt_b": -1.5477,
+    "temperature_T": 1.0665,
+    "val_half_b_ece_raw": 0.1559,
+    "val_half_b_ece_platt": 0.008,
+    "test_ece_raw": 0.1557,
+    "test_ece_temperature": 0.1601,
+    "test_ece_platt": 0.0055,
+    "test_detections": 90465,
+    "min_score": 0.05,
+    "bins": 10,
+    "iou": 0.5,
+    "per_class_test": {
+      "car": {
+        "detections": 70872.0,
+        "ece_raw": 0.1594,
+        "ece_platt": 0.0066
+      },
+      "truck": {
+        "detections": 4327.0,
+        "ece_raw": 0.1122,
+        "ece_platt": 0.0364
+      },
+      "bus": {
+        "detections": 1694.0,
+        "ece_raw": 0.1183,
+        "ece_platt": 0.0289
+      },
+      "person": {
+        "detections": 11614.0,
+        "ece_raw": 0.1584,
+        "ece_platt": 0.0128
+      },
+      "rider": {
+        "detections": 567.0,
+        "ece_raw": 0.1149,
+        "ece_platt": 0.0335
+      },
+      "bike": {
+        "detections": 898.0,
+        "ece_raw": 0.152,
+        "ece_platt": 0.0227
+      },
+      "motor": {
+        "detections": 493.0,
+        "ece_raw": 0.1269,
+        "ece_platt": 0.0262
+      }
+    }
+  }
+}

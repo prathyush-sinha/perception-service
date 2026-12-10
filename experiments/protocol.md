@@ -27,7 +27,21 @@ Agreed in Phase 2, step 7 (see `DECISIONS.md`).
    and also report overall mAP so a gain on one class can't hide a loss elsewhere.
 5. **Report everything,** including changes that don't help.
 
-B1 seed std (val mAP): **filled in from `experiments/results.csv` after the step 7 seed runs.**
+## B1 seed noise (val, seeds 42 / 43 / 44)
+
+From `experiments/results.csv` rows `b1`, `b1_s43`, `b1_s44` (also in `reports/b1_test_report.json`, key
+`b1_seed_noise_val`). Std is the sample std over 3 seeds (ddof = 1).
+
+| Metric | Mean | Std | Bar = 2 × std |
+|---|---|---|---|
+| val mAP | 0.3385 | 0.0014 | **0.0028** |
+| val mAP50 | 0.5914 | 0.0045 | 0.0090 |
+| val mAP_small | 0.1136 | 0.0016 | 0.0032 |
+| rider AP50 | 0.4690 | 0.0063 | 0.0126 |
+| motor AP50 | 0.4195 | 0.0272 | 0.0544 |
+
+A std from 3 seeds is a rough estimate. The mAP bar is small, so the bootstrap CI condition will usually decide.
+Motor AP50 is very noisy (109 val boxes); a motor-only gain needs > 0.054 to count.
 
 ## Results table
 

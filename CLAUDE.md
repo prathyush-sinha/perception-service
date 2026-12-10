@@ -30,6 +30,7 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 2 step 4 done: training pipeline (`src/perception/train/`, `configs/`, `notebooks/07_train.ipynb`); smoke run passed incl. resume; MLflow on Neon db `mlflow`. T4 speed 1.19 it/s at batch 8 (~26 min/epoch on full train + ~6 min val). 
 - Phase 2 step 5 done: B1 fine-tune (`configs/experiment/b1.yaml`, `notebooks/08_b1.ipynb`); val mAP 0.340 / mAP50 0.596 / small 0.112, rider AP50 0.464, night 0.295; hard-case set 0.317; Drive `runs/b1/`, MLflow run `b1`, `reports/b1_summary.json`. B1 is the ablation baseline. 
 - Phase 2 step 6 done: `notebooks/09_eval_rigor.ipynb`; B1 − B0 Δ mAP +0.090 [0.079, 0.104]; ECE 0.156 (temperature scaling doesn't help); confident FPs mostly loc (52%) and bg (33%); top cls errors / big misses mostly label noise; `reports/b1_eval_rigor.json`, `reports/figures/`. Next: step 7 (seeds, protocol, test eval).
+- Phase 2 step 7 done: `notebooks/10_seeds_and_test.ipynb`; B1 seed std (val mAP) 0.0014, rule in `experiments/protocol.md`; test (used once) B1 0.337 [0.321, 0.354] vs B0 0.251; Platt calibration test ECE 0.156 → 0.006; `reports/b1_test_report.json`, `reports/phase2_summary.md`. Phase 2 complete. Next: define Phase 3 (ablations).
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -46,4 +47,4 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 4. (done) Training pipeline: Lightning + Hydra + MLflow, checkpoint to Drive every epoch with resume; smoke run on 200 images
 5. (done) B1 fine-tune, must beat B0 on val; B1 is the baseline for all ablations
 6. (done) Eval rigor on B1: per-slice report, calibration (ECE + reliability diagram, before/after temperature scaling), failure gallery by error type
-7. Ablation protocol (fixed splits, budget, 2-3 seeds), B1 test numbers, Phase 2 summary
+7. (done) Ablation protocol (fixed splits, budget, 2-3 seeds), B1 test numbers, Phase 2 summary
