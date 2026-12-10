@@ -1,6 +1,10 @@
 """Score a trained run's checkpoint on val or the hard-case set (Phase 2, step 5).
 
     python -m perception.eval.run_eval experiment=b1 eval_set=hard
+    python -m perception.eval.run_eval experiment=b1 eval_set=test +allow_test=true
+
+Test is used once, at the end of Phase 2 (DECISIONS.md "Test-set use"), so it
+needs the explicit `+allow_test=true`.
 
 Uses ${paths.run_dir}/ckpts/best.ckpt (else last.ckpt). Writes
 preds_<set>.parquet and slices_<set>.csv to the run folder and, if the run
@@ -36,13 +40,15 @@ def checkpoint_path(run_dir: Path) -> Path:
     raise FileNotFoundError(f"no checkpoint in {run_dir / 'ckpts'}")
 
 
-def evaluate_run(cfg: DictConfig, rerun: bool = False) -> pd.DataFrame:
+def evaluate_run(cfg: DictConfig, rerun: bool = False, allow_test: bool = False) -> pd.DataFrame:
     eval_set = cfg.eval_set
-    if eval_set not in ("val", "hard"):
-        raise ValueError(f"eval_set must be val or hard, got {eval_set!r}")
+    if eval_set not in ("val", "hard", "test"):
+        raise ValueError(f"eval_set must be val, hard or test, got {eval_set!r}")
+    if eval_set == "test" and not allow_test:
+        raise PermissionError("test is evaluated once at the end of Phase 2: pass +allow_test=true")
     run_dir = Path(cfg.paths.run_dir)
-    if eval_set == "val":
-        names, hard = load_split_names(cfg.paths.splits, "val"), None
+    if eval_set in ("val", "test"):
+        names, hard = load_split_names(cfg.paths.splits, eval_set), None
     else:
         names, hard = load_hard_case_names(cfg.paths.hard_cases), pd.read_parquet(cfg.paths.hard_cases)
 
@@ -81,8 +87,8 @@ def evaluate_run(cfg: DictConfig, rerun: bool = False) -> pd.DataFrame:
 
 @hydra.main(config_path=CONFIG_DIR, config_name="train", version_base="1.3")
 def main(cfg: DictConfig) -> None:
-    rerun = bool(cfg.get("rerun", False))
-    slices = evaluate_run(cfg, rerun=rerun)
+    slices = evaluate_run(cfg, rerun=bool(cfg.get("rerun", False)),
+                          allow_test=bool(cfg.get("allow_test", False)))
     print(slices[["images", "gt_boxes", *SUMMARY_KEYS[:3]]].to_string(float_format="%.3f"))
 
 

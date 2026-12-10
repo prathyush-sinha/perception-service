@@ -96,6 +96,20 @@ def bootstrap_ci(
     }, index=keys)
 
 
+_BOOT: dict = {}
+
+
+def _boot_init(boxes, dets_a, dets_b, ignore) -> None:
+    _BOOT.update(boxes=boxes, a=dets_a, b=dets_b, ignore=ignore)
+
+
+def _boot_one(args) -> tuple[list[float], list[float]]:
+    sample, keys = args
+    ma = evaluate(_BOOT["boxes"], _BOOT["a"], sample, ignore=_BOOT["ignore"])
+    mb = evaluate(_BOOT["boxes"], _BOOT["b"], sample, ignore=_BOOT["ignore"])
+    return [ma[k] for k in keys], [mb[k] for k in keys]
+
+
 def paired_bootstrap(
     boxes: pd.DataFrame,
     dets_a: pd.DataFrame,
@@ -107,29 +121,50 @@ def paired_bootstrap(
     alpha: float = 0.05,
     ignore: pd.Series | None = None,
     min_score: float = 0.0,
+    n_jobs: int = -1,
     progress: bool = False,
 ) -> pd.DataFrame:
     """Bootstrap CIs for model A, model B and B - A on the *same* resampled images.
 
-    Point values use all detections; resamples use detections with score >= `min_score`
-    (0.05 makes each eval ~3x faster and moves mAP by well under 0.005). Returns one row
-    per key: a, b, delta and their percentile CIs.
+    Resamples are drawn up front from `seed`, so results do not depend on `n_jobs`
+    (-1 = all CPU cores, 1 = no worker processes). `min_score` > 0 drops low-score
+    detections from the resamples only; keep 0 (default) so point values and CIs use the
+    same detections (DECISIONS.md "B1 CIs (val)": a cut-off breaks AR100 CIs).
+    Returns one row per key: a, b, delta and their percentile CIs.
     """
+    import multiprocessing as mp
+    import os
+    from concurrent.futures import ProcessPoolExecutor
+
     rng = np.random.default_rng(seed)
+    samples = [list(rng.choice(names, size=len(names), replace=True)) for _ in range(n)]
     da = dets_a[dets_a["score"] >= min_score]
     db = dets_b[dets_b["score"] >= min_score]
-    it = range(n)
-    if progress:
-        from tqdm.auto import tqdm
-        it = tqdm(it, desc="bootstrap")
-    draws_a, draws_b = [], []
-    for _ in it:
-        sample = list(rng.choice(names, size=len(names), replace=True))
-        ma = evaluate(boxes, da, sample, ignore=ignore)
-        mb = evaluate(boxes, db, sample, ignore=ignore)
-        draws_a.append([ma[k] for k in keys])
-        draws_b.append([mb[k] for k in keys])
-    a, b = np.array(draws_a, float), np.array(draws_b, float)
+    jobs = (os.cpu_count() or 1) if n_jobs in (-1, None) else max(1, n_jobs)
+    jobs = min(jobs, n)
+    tasks = [(s, keys) for s in samples]
+    if jobs == 1:
+        _boot_init(boxes, da, db, ignore)
+        it = map(_boot_one, tasks)
+        if progress:
+            from tqdm.auto import tqdm
+            it = tqdm(it, total=n, desc="bootstrap")
+        results = list(it)
+    else:
+        # forkserver/spawn, not fork: torch makes the notebook process multi-threaded, and
+        # fork() from a multi-threaded process can deadlock. Workers need `perception` on
+        # PYTHONPATH (the notebooks set it).
+        method = "forkserver" if "forkserver" in mp.get_all_start_methods() else "spawn"
+        with ProcessPoolExecutor(jobs, mp_context=mp.get_context(method), initializer=_boot_init,
+                                 initargs=(boxes, da, db, ignore)) as ex:
+            it = ex.map(_boot_one, tasks, chunksize=max(1, n // (4 * jobs)))
+            if progress:
+                from tqdm.auto import tqdm
+                it = tqdm(it, total=n, desc=f"bootstrap ({jobs} processes)")
+            results = list(it)
+    _BOOT.clear()
+    a = np.array([r[0] for r in results], float)
+    b = np.array([r[1] for r in results], float)
     pa, pb = evaluate(boxes, dets_a, names, ignore=ignore), evaluate(boxes, dets_b, names, ignore=ignore)
     lo, hi = 100 * alpha / 2, 100 * (1 - alpha / 2)
 

@@ -1,9 +1,12 @@
-"""Calibration of detection scores (Phase 2, step 6).
+"""Calibration of detection scores (Phase 2, steps 6-7).
 
 A detection counts as correct when it is a tp (errors.classify_detections,
 IoU >= 0.5, same class). ECE compares score with the share of correct
-detections, in 10 equal-width score bins. Temperature scaling on the score's
-logit, s' = sigmoid(logit(s) / T), is monotone, so mAP does not change.
+detections, in 10 equal-width score bins.
+
+Fixes (both monotone, so mAP does not change):
+    temperature  s' = sigmoid(logit(s) / T)        (step 6: did not help B1)
+    Platt        s' = sigmoid(a * logit(s) + b)    (step 7: also shifts scores down/up)
 """
 
 from __future__ import annotations
@@ -69,6 +72,31 @@ def fit_temperature(scores, correct, lo: float = 0.05, hi: float = 20.0, iters: 
     return float(np.exp((a + b) / 2))
 
 
+def fit_platt(scores, correct, iters: int = 100) -> tuple[float, float]:
+    """(a, b) minimising the log loss of sigmoid(a * logit(score) + b), by Newton's method.
+    a is kept > 0 so the mapping stays monotone (ranking and mAP unchanged)."""
+    z, c = _logit(np.asarray(scores, float)), np.asarray(correct, float)
+    X = np.stack([z, np.ones_like(z)], axis=1)
+    w = np.array([1.0, 0.0])
+    for _ in range(iters):
+        with np.errstate(over="ignore"):
+            p = 1.0 / (1.0 + np.exp(-(X @ w)))
+        grad = X.T @ (p - c) / len(c)
+        hess = (X * (p * (1 - p))[:, None]).T @ X / len(c) + 1e-9 * np.eye(2)
+        step = np.linalg.solve(hess, grad)
+        w = w - step
+        if np.abs(step).max() < 1e-10:
+            break
+    a, b = float(w[0]), float(w[1])
+    if a <= 0:
+        raise ValueError(f"Platt slope {a:.3f} <= 0: scores carry no ranking signal")
+    return a, b
+
+
+def apply_platt(scores, a: float, b: float) -> np.ndarray:
+    return 1.0 / (1.0 + np.exp(-(a * _logit(np.asarray(scores, float)) + b)))
+
+
 def split_names(names: list[str], seed: int = 42) -> tuple[list[str], list[str]]:
     """Seeded 50/50 split of image names: (fit half, report half)."""
     rng = np.random.default_rng(seed)
@@ -77,13 +105,14 @@ def split_names(names: list[str], seed: int = 42) -> tuple[list[str], list[str]]
     return sorted(perm[:half].tolist()), sorted(perm[half:].tolist())
 
 
-def reliability_figure(before: pd.DataFrame, after: pd.DataFrame, title: str = ""):
+def reliability_figure(before: pd.DataFrame, after: pd.DataFrame, title: str = "",
+                       after_label: str = "after"):
     """Reliability diagram: precision vs mean score per bin, before and after scaling."""
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(5.5, 5))
     ax.plot([0, 1], [0, 1], color="#999", lw=1, ls="--", label="perfect calibration")
-    for df, lab, col in [(before, "before", "#c0392b"), (after, "after", "#2471a3")]:
+    for df, lab, col in [(before, "before", "#c0392b"), (after, after_label, "#2471a3")]:
         d = df[df["count"] > 0]
         ax.plot(d["mean_score"], d["precision"], marker="o", color=col, label=lab)
     ax.set(xlim=(0, 1), ylim=(0, 1), xlabel="mean score in bin", ylabel="share correct (IoU ≥ 0.5)",

@@ -65,3 +65,7 @@ Every project decision agreed on, with its date. The original plan document is g
 | 2026-12-09 | B1 result | Val mAP 0.340 / mAP50 0.596 / mAP_small 0.112 (B0: 0.250 / 0.437 / 0.070); rider AP50 0.464; hard-case set 0.317; passes the "beats B0" rule; summary `reports/b1_summary.json` |
 | 2026-12-09 | "Beats B0" rule | Val mAP above B0, no class AP50 more than 0.02 below B0, rider AP50 > 0 |
 | 2026-12-09 | Step 5 code | `configs/experiment/b1.yaml`, `src/perception/eval/run_eval.py`, `notebooks/08_b1.ipynb`, `tests/test_run_eval.py`, `tests/conftest.py` |
+| 2026-12-09 | B1 CIs (val) | Paired bootstrap, 100 resamples: Δ mAP +0.090 [0.079, 0.104]; rider AP50 0.464 [0.361, 0.535]. AR100 CIs invalid (score cut-off 0.05 in resamples); future bootstraps use no cut-off |
+| 2026-12-09 | Calibration | Correct = tp at IoU 0.5, dets ≥ 0.05, 10 bins; B1 ECE 0.156; temperature scaling doesn't help (T = 1.06, ECE 0.160); B1 is overconfident at mid scores |
+| 2026-12-09 | Error analysis | TIDE-style types at score ≥ 0.5: loc 52%, bg 33%, dup 6%, cls 6%, both 3%; top cls errors and largest misses are mostly label noise |
+| 2026-12-09 | Step 6 code | `src/perception/eval/{calibration,errors,gallery}.py`, `paired_bootstrap()` in `metrics.py`, `notebooks/09_eval_rigor.ipynb`, `tests/test_{calibration,errors}.py`; outputs `reports/b1_eval_rigor.json`, `reports/figures/` |

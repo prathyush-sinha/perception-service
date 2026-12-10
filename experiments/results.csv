@@ -1,0 +1,1 @@
+run,change,seed,val_mAP,val_mAP50,val_mAP_small,AP50_car,AP50_truck,AP50_bus,AP50_person,AP50_rider,AP50_bike,AP50_motor,gpu,mlflow_run_id,date

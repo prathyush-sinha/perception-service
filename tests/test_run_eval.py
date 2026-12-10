@@ -63,4 +63,4 @@ def test_evaluate_run_val_and_hard(fake_project):
 def test_bad_eval_set(fake_project):
     tmp_path, splits, man, img_dir = fake_project
     with pytest.raises(ValueError):
-        evaluate_run(_cfg(tmp_path, splits, man, img_dir, tmp_path / "x.parquet", "test"))
+        evaluate_run(_cfg(tmp_path, splits, man, img_dir, tmp_path / "x.parquet", "train"))
