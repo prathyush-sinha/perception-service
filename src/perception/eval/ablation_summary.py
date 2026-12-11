@@ -18,6 +18,7 @@ import json
 import shutil
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from perception.eval.ablation import METRIC_KEYS, ablation_report, result_row, upsert_results
@@ -42,7 +43,9 @@ def missing_runs(drive: Path, experiment: str, seeds: list[int]) -> list[str]:
 
 
 def _r4(x):
-    if isinstance(x, (bool, str)) or x is None:
+    if isinstance(x, (bool, np.bool_)):
+        return bool(x)
+    if isinstance(x, str) or x is None:
         return x
     return None if pd.isna(x) else round(float(x), 4)
 

@@ -14,7 +14,8 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 
 ## Environment
 - Windows laptop, PowerShell, Python 3.11.9, virtual env in `.venv`. No local Linux, no NVIDIA GPU.
-- PySpark jobs and GPU training run on Colab Pro (Kaggle as backup). Colab clones the public GitHub repo `perception-service`.
+- PySpark jobs and GPU training run on Colab Pro (not Kaggle). Colab clones the public GitHub repo `perception-service`.
+- Modal is the GPU option when Colab has no GPU (used for A1): `modal run --detach modal_app/ablation.py` from the repo root in the `modal-env` venv (Modal CLI). It uploads the laptop's code, syncs Drive <-> Modal Volume `perception-service-drive` with rclone (mounted at the Colab Drive path), trains seeds in parallel on L4, and writes the same Drive files as notebook 11. Secret `perception-service` (NEON_MLFLOW_URL, RCLONE_CONF, DRIVE_REMOTE) made by `modal_app/make_secret.py`; rclone uses Sally's own Google OAuth client ID. Setup: `modal_app/README.md`.
 - PostgreSQL is hosted on Neon. Connection string lives in `.env` (`NEON_DATABASE_URL`), never committed.
 - Data lives on Google Drive. Never commit data, model weights or secrets.
 
@@ -31,7 +32,10 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 2 step 5 done: B1 fine-tune (`configs/experiment/b1.yaml`, `notebooks/08_b1.ipynb`); val mAP 0.340 / mAP50 0.596 / small 0.112, rider AP50 0.464, night 0.295; hard-case set 0.317; Drive `runs/b1/`, MLflow run `b1`, `reports/b1_summary.json`. B1 is the ablation baseline. 
 - Phase 2 step 6 done: `notebooks/09_eval_rigor.ipynb`; B1 − B0 Δ mAP +0.090 [0.079, 0.104]; ECE 0.156 (temperature scaling doesn't help); confident FPs mostly loc (52%) and bg (33%); top cls errors / big misses mostly label noise; `reports/b1_eval_rigor.json`, `reports/figures/`. Next: step 7 (seeds, protocol, test eval).
 - Phase 2 step 7 done: `notebooks/10_seeds_and_test.ipynb`; B1 seed std (val mAP) 0.0014, rule in `experiments/protocol.md`; test (used once) B1 0.337 [0.321, 0.354] vs B0 0.251; Platt calibration test ECE 0.156 → 0.006; `reports/b1_test_report.json`, `reports/phase2_summary.md`. Phase 2 complete.
-- Phase 3 (ablations) agreed 2026-12-10. Next: step 1 + step 2 (A1 input size).
+- Phase 3 (ablations) agreed 2026-12-10.
+- Phase 3 step 1 done: ablation runner (`configs/experiment/a1_size.yaml`, `change` key + MLflow tags `change`/`seed`/`gpu`, `src/perception/eval/ablation.py`, `src/perception/eval/ablation_summary.py` shared by notebook 11 and Modal, `notebooks/11_ablation.ipynb`, `modal_app/`).
+- Phase 3 step 2 (A1) running on Modal since 2026-12-11 (seeds 42 + 43, L4). When done: handoff in Drive `handoff/phase3/a1_size/` → laptop (notebook 11 section 8), then add the A1 result row to `DECISIONS.md`.
+- Phase 3 paused here (2026-12-11). Next: plan A2 from scratch in a new thread (the earlier A2 design proposal was dropped; only the DECISIONS row "Rare-class method" stands).
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -52,8 +56,8 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 
 ## Phase 3 plan (ablations)
 Every ablation follows `experiments/protocol.md` (2 seeds, val only, 2 × std bar + CI excludes 0).
-1. Ablation runner: one experiment config per change, summary script over `experiments/results.csv` (mean ± std, Δ vs B1, pass/fail), notebook that runs 2 seeds in parallel
-2. A1 input size: 960×540 → native 1280×720 (target mAP_small)
+1. (done) Ablation runner: one experiment config per change, summary script over `experiments/results.csv` (mean ± std, Δ vs B1, pass/fail), notebook that runs 2 seeds in parallel
+2. (running on Modal) A1 input size: 960×540 → native 1280×720 (target mAP_small)
 3. A2 rare classes: repeat-factor sampling, same steps per epoch (target rider AP50)
 4. A3 box loss: GIoU in the ROI head (target mAP75, mAP)
 5. B2: combine the winners, 3 seeds, ablation table, refit Platt, test used once

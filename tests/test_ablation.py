@@ -90,3 +90,5 @@ def test_ablation_report():
     assert r.loc["val_mAP", "bar"] == pytest.approx(2 * np.std([0.338, 0.340, 0.339], ddof=1))
     assert r.loc["val_mAP", "verdict"] == "gain"
     assert r.loc["val_mAP_small", "verdict"] == "no clear effect"
+    assert r["delta_mean"].dtype == float
+    r.to_string(float_format="{:.4f}".format)  # printing works (Modal summary)

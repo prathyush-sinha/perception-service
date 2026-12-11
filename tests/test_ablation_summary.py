@@ -75,6 +75,7 @@ def test_summarize_ablation_writes_handoff(fake_drive):
     assert report.loc["val_mAP", "delta_mean"] == pytest.approx(0.361 - 0.339)
     js = json.loads((hand / "a1_size_summary.json").read_text())
     assert js["platform"] == "test" and js["targets"] == ["val_mAP_small"]
+    assert js["report"]["val_mAP"]["target"] is True
     assert len(verdict_lines(report, "a1_size")) == 2
     # Re-running reuses the cached CI and gives the same table.
     report2, _ = summarize_ablation(drive, "a1_size", "input_1280x720", [42, 43], splits, man,

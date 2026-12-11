@@ -80,4 +80,4 @@ def ablation_report(results: pd.DataFrame, change: str, ci: pd.DataFrame,
             "delta_s42": c["delta"], "ci_low": c["delta_ci_low"], "ci_high": c["delta_ci_high"],
             "verdict": verdict(delta, bar, c["delta_ci_low"], c["delta_ci_high"]),
         }
-    return pd.DataFrame(rows).T
+    return pd.DataFrame(rows).T.infer_objects()  # numeric columns back to float

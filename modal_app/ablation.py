@@ -200,7 +200,7 @@ def summary(experiment: str, seeds: list[int], git_sha: str) -> list[str]:
         Path(DRIVE) / "data/manifest", client=client, repo_results="experiments/results.csv",
         progress=False, extra={"platform": f"Modal {GPU}", "git_sha": git_sha})
     volume.commit()
-    print(report.to_string(float_format="%.4f"))
+    print(report.to_string(float_format="{:.4f}".format))
     return verdict_lines(report, experiment)
 
 
