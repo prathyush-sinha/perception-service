@@ -53,6 +53,13 @@ modal run --detach modal_app/ablation.py    # A1 = a1_size, seeds 42 and 43, on 
   and the bootstrap result is reused.
 - Time (estimate): ~10 min sync in, ~2.5–3 h training (both seeds at once), ~15 min summary.
 
+## Run A2 (rare-class RFS, t = 0.2)
+
+```powershell
+modal run --detach modal_app/ablation.py --experiment a2_rfs --seeds 42,43
+```
+Trains at 960×540 like B1, so ~1.5–2 h (estimate). Handoff in `handoff/phase3/a2_rfs/`.
+
 ## When it is done
 
 On Drive, exactly as after the Colab notebook:

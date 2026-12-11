@@ -5,6 +5,7 @@ from __future__ import annotations
 import lightning as L
 import numpy as np
 from perception.data.dataset import BDDDetection, collate_fn, load_boxes, load_split_names
+from perception.data.rfs import rfs_sampler
 from perception.eval.coco import load_eval_boxes
 from torch.utils.data import DataLoader
 
@@ -22,6 +23,7 @@ class BDDDataModule(L.LightningDataModule):
         self.cfg, self.paths, self.seed = cfg_data, paths, seed
         self.train_ds = self.val_ds = None
         self.val_gt = None  # native-pixel GT with `occluded`, for the eval harness
+        self.train_sampler = None  # A2: repeat-factor sampler when `rfs_t` is set
 
     def setup(self, stage: str | None = None) -> None:
         if self.train_ds is not None:
@@ -36,13 +38,18 @@ class BDDDataModule(L.LightningDataModule):
                                      hflip_prob=self.cfg.hflip_prob)
         self.val_ds = BDDDetection(self.paths.images_dir, val_names, boxes, size=size)
         self.val_gt = load_eval_boxes(self.paths.manifest, val_names)
+        rfs_t = self.cfg.get("rfs_t")
+        if rfs_t:  # A2 (Phase 3): same number of draws per epoch, weighted by repeat factor
+            self.train_sampler = rfs_sampler(boxes, train_names, float(rfs_t), self.seed)
 
-    def _loader(self, ds, shuffle: bool) -> DataLoader:
-        return DataLoader(ds, batch_size=self.cfg.batch_size, shuffle=shuffle,
+    def _loader(self, ds, shuffle: bool, sampler=None) -> DataLoader:
+        return DataLoader(ds, batch_size=self.cfg.batch_size, shuffle=shuffle, sampler=sampler,
                           num_workers=self.cfg.num_workers, collate_fn=collate_fn,
                           persistent_workers=self.cfg.num_workers > 0, pin_memory=True)
 
     def train_dataloader(self) -> DataLoader:
+        if self.train_sampler is not None:
+            return self._loader(self.train_ds, shuffle=False, sampler=self.train_sampler)
         return self._loader(self.train_ds, shuffle=True)
 
     def val_dataloader(self) -> DataLoader:

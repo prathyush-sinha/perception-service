@@ -1,0 +1,14 @@
+# @package _global_
+# A2 (Phase 3): rare-class repeat-factor sampling (RFS), threshold t. Everything else = B1 (960x540).
+# r_c = max(1, sqrt(t / f_c)); 15,020 weighted draws per epoch (same steps as B1).
+# Train f_c (notebook 12): rider 0.050, motor 0.033, bike 0.062, bus 0.130.
+# Target metrics: rider AP50 (and motor AP50). Seeds (experiments/protocol.md):
+#   python -m perception.train.run experiment=a2_rfs seed=42 run_name=a2_rfs_s42
+#   python -m perception.train.run experiment=a2_rfs seed=43 run_name=a2_rfs_s43
+defaults:
+  - b1
+  - _self_
+run_name: a2_rfs
+change: rfs_t0.2
+data:
+  rfs_t: 0.2
