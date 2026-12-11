@@ -39,6 +39,8 @@ class DetectorModule(L.LightningModule):
             num_classes=NUM_CLASSES_WITH_BG, pretrained=model_cfg["pretrained"],
             input_size=tuple(input_size),
             trainable_backbone_layers=model_cfg["trainable_backbone_layers"],
+            box_loss=model_cfg.get("box_loss", "smooth_l1"),
+            box_loss_weight=model_cfg.get("box_loss_weight", 10.0),
         )
         self.train_cfg = train_cfg
         self.input_size = tuple(input_size)

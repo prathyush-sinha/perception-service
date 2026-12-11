@@ -11,6 +11,7 @@ from torchvision.models.detection import (
     FasterRCNN_ResNet50_FPN_V2_Weights,
     fasterrcnn_resnet50_fpn_v2,
 )
+from perception.models.giou import GIOU_WEIGHT, use_giou_box_loss
 from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 
 COCO_WEIGHTS = FasterRCNN_ResNet50_FPN_V2_Weights.COCO_V1
@@ -46,8 +47,13 @@ def build_detector(
     box_score_thresh: float = 0.0,
     detections_per_img: int = 100,
     trainable_backbone_layers: int = 3,
+    box_loss: str = "smooth_l1",
+    box_loss_weight: float = GIOU_WEIGHT,
 ):
-    """B1 and later: COCO-pretrained Faster R-CNN with a new box head for our classes."""
+    """B1 and later: COCO-pretrained Faster R-CNN with a new box head for our classes.
+    `box_loss="giou"` (A3) swaps the ROI head's smooth L1 box loss for GIoU."""
+    if box_loss not in ("smooth_l1", "giou"):
+        raise ValueError(f"box_loss must be smooth_l1 or giou, got {box_loss!r}")
     model = fasterrcnn_resnet50_fpn_v2(
         weights=COCO_WEIGHTS if pretrained else None,
         weights_backbone=None,
@@ -58,4 +64,6 @@ def build_detector(
     )
     in_features = model.roi_heads.box_predictor.cls_score.in_features
     model.roi_heads.box_predictor = FastRCNNPredictor(in_features, num_classes)
+    if box_loss == "giou":
+        use_giou_box_loss(model, box_loss_weight)
     return model

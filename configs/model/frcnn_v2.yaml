@@ -1,3 +1,5 @@
 name: fasterrcnn_resnet50_fpn_v2
 pretrained: true           # COCO weights, new 8-class box head
 trainable_backbone_layers: 3
+box_loss: smooth_l1        # ROI head box loss: smooth_l1 (B1) | giou (A3)
+box_loss_weight: 10.0      # used only for giou (mmdetection's value)

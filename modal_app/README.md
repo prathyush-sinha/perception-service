@@ -60,6 +60,13 @@ modal run --detach modal_app/ablation.py --experiment a2_rfs --seeds 42,43
 ```
 Trains at 960×540 like B1, so ~1.5–2 h (estimate). Handoff in `handoff/phase3/a2_rfs/`.
 
+## Run A3 (GIoU ROI box loss, weight 10)
+
+```powershell
+modal run --detach modal_app/ablation.py --experiment a3_giou --seeds 42,43
+```
+Trains at 960×540 like B1, so ~2 h (A2 took 1.97 h per seed on L4). Handoff in `handoff/phase3/a3_giou/`.
+
 ## When it is done
 
 On Drive, exactly as after the Colab notebook:

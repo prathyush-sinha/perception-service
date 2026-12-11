@@ -1,0 +1,13 @@
+# @package _global_
+# A3 (Phase 3): ROI head box loss smooth L1 -> GIoU (weight 10, as mmdetection). RPN unchanged.
+# Everything else = B1 (960x540). Target metrics: mAP75 (and mAP). Seeds (experiments/protocol.md):
+#   python -m perception.train.run experiment=a3_giou seed=42 run_name=a3_giou_s42
+#   python -m perception.train.run experiment=a3_giou seed=43 run_name=a3_giou_s43
+defaults:
+  - b1
+  - _self_
+run_name: a3_giou
+change: roi_giou_w10
+model:
+  box_loss: giou
+  box_loss_weight: 10.0
