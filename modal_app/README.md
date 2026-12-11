@@ -1,0 +1,70 @@
+# Run a Phase 3 ablation on Modal
+
+Same run as `notebooks/11_ablation.ipynb` on Colab: same code, same Google Drive folders, same Neon
+MLflow database, same handoff files. Use it when Colab has no GPU for you.
+
+| Step | Where | What |
+|---|---|---|
+| 1 sync in | Modal CPU | rclone copies the needed Drive files into the Modal Volume `perception-service-drive` |
+| 2 train | Modal GPU × 2 | seeds 42 and 43 in parallel (`python -m perception.train.run`), resumable |
+| 3 summary | Modal CPU (16 cores) | `perception.eval.ablation_summary`: results.csv, bootstrap, verdict, MLflow tags |
+| 4 sync out | Modal CPU | rclone copies new runs, MLflow artifacts, results.csv and `handoff/` back to Drive |
+
+The Volume is mounted at `/content/drive/MyDrive/perception-service`, the same path as on Colab,
+so no config changes are needed.
+
+## One-time setup (Windows PowerShell, repo root)
+
+1. **Modal CLI** (you already have `modal-env`):
+   ```powershell
+   .\modal-env\Scripts\Activate.ps1
+   modal profile current      # shows your workspace; if not logged in: modal setup
+   ```
+2. **rclone** (copies files between Drive and Modal):
+   ```powershell
+   winget install Rclone.Rclone        # then open a new PowerShell window
+   rclone config
+   ```
+   Answers: `n` (new remote) → name `gdrive` → storage `drive` → client_id and client_secret: Enter
+   (empty) → scope `1` (full access) → service_account_file: Enter → advanced config `n` → auto
+   config `y` → a browser opens: sign in with the Google account whose **My Drive** holds
+   `perception-service` → shared drive `n` → `y` (keep).
+   Check: `rclone lsf gdrive:perception-service/data/images` must list `images_subset.zip`.
+   (If the folder is only a shortcut in this account, sign in with the account that owns it.)
+3. **Modal secret** (asks for `NEON_MLFLOW_URL`, the same value as the Colab secret):
+   ```powershell
+   python modal_app/make_secret.py --remote gdrive:perception-service
+   ```
+   The secret holds your rclone token, which can read and write your whole Drive. Keep the Modal
+   workspace private. To revoke it: Google Account → Security → Third-party access → rclone.
+
+## Run A1
+
+```powershell
+.\modal-env\Scripts\Activate.ps1
+git status                                  # commit first: the run records the git commit
+modal run --detach modal_app/ablation.py    # A1 = a1_size, seeds 42 and 43, on L4
+```
+
+- Other GPU: `$env:MODAL_GPU = "A100"` before `modal run`.
+- `--detach`: you can close the laptop. Follow the logs in the Modal dashboard (app
+  `perception-ablation`).
+- Re-running is safe: finished seeds are skipped, an unfinished seed resumes from `last.ckpt`,
+  and the bootstrap result is reused.
+- Time (estimate): ~10 min sync in, ~2.5–3 h training (both seeds at once), ~15 min summary.
+
+## When it is done
+
+On Drive, exactly as after the Colab notebook:
+`runs/a1_size_s42/`, `runs/a1_size_s43/`, `mlflow-artifacts/`, `experiments/results.csv`,
+`handoff/phase3/a1_size/` (`results.csv`, `a1_size_report.csv`, `a1_size_summary.json`).
+Then do notebook section 8 (copy the handoff files to the laptop).
+
+## If something fails
+
+| Message | Fix |
+|---|---|
+| `Secret 'perception-service' not found` | Setup step 3 |
+| `not found on Drive (...)` | Wrong `--remote` in step 3, or a file is missing on Drive |
+| `md5 does not match dvc.lock` | The DVC store on Drive is not the version in `dvc.lock` |
+| A seed fails | Run the same command again; finished parts are reused |

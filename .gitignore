@@ -8,9 +8,11 @@ build/
 dist/
 .pytest_cache/
 .ruff_cache/
+modal-env/
 
 # Secrets
 .env
+client_secret_1073641808164-rlv6ok1g1cm92i6cidpku7dth0u2lvs0.apps.googleusercontent.com.json
 
 # Data and models (versioned with DVC or kept on Drive, never in git)
 /data/
