@@ -47,3 +47,13 @@ def test_paths_match_colab_config(m):
     cfg = OmegaConf.load(ROOT / "configs/train.yaml")
     assert cfg.paths.drive == m.DRIVE
     assert cfg.paths.images_dir == f"{m.LOCAL_IMAGES}/images"
+
+
+def test_final_test_includes(m):
+    md5 = {"x": "ab" + "c" * 30}
+    assert m.B1_TEST_PREDS not in m.sync_in_includes("a1_size", [42], md5)
+    inc = m.sync_in_includes("a1_size", [42, 43, 44], md5, final_test=True)
+    assert m.B1_TEST_PREDS in inc and "runs/a1_size_s44/**" in inc
+    out = m.sync_out_includes("a1_size", [42, 43, 44], final_test=True)
+    assert f"{m.FINAL_HANDOFF}/**" in out
+    assert not any(p.startswith("runs/b1") for p in out)

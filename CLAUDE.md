@@ -35,7 +35,8 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 3 (ablations) agreed 2026-12-10.
 - Phase 3 step 1 done: ablation runner (`configs/experiment/a1_size.yaml`, `change` key + MLflow tags `change`/`seed`/`gpu`, `src/perception/eval/ablation.py`, `src/perception/eval/ablation_summary.py` shared by notebook 11 and Modal, `notebooks/11_ablation.ipynb`, `modal_app/`).
 - Phase 3 step 2 (A1) done 2026-12-11: native 1280×720 is a **gain**: val mAP_small 0.144 vs 0.114 (Δ +0.030 [0.020, 0.050]), mAP 0.359 vs 0.339 (Δ +0.021 [0.010, 0.028]); mAP75 / bus / rider / motor no clear effect; ~1.8× pixels (slower training); `reports/a1_size_report.csv`, `reports/a1_size_summary.json`, `experiments/results.csv`. B2 candidate.
-- Phase 3 step 3 (A2) done 2026-12-11: RFS t = 0.2 has **no clear effect**: rider AP50 Δ +0.005 [−0.021, +0.040], motor Δ +0.015, mAP Δ −0.001; car/truck slightly down. `reports/a2_rfs_report.csv`, `reports/a2_rfs_summary.json`. Next: A3 (GIoU).
+- Phase 3 step 3 (A2) done 2026-12-11: RFS t = 0.2 has **no clear effect**: rider AP50 Δ +0.005 [−0.021, +0.040], motor Δ +0.015, mAP Δ −0.001; car/truck slightly down. `reports/a2_rfs_report.csv`, `reports/a2_rfs_summary.json`. 
+- Phase 3 step 4 (A3) done 2026-12-11: GIoU (weight 10) in the ROI head has **no clear effect**: mAP75 Δ −0.000 [−0.007, +0.019], mAP Δ −0.002. `reports/a3_giou_report.csv`, `reports/a3_giou_summary.json`. Next: B2 (plan to be agreed).
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -59,6 +60,6 @@ Every ablation follows `experiments/protocol.md` (2 seeds, val only, 2 × std ba
 1. (done) Ablation runner: one experiment config per change, summary script over `experiments/results.csv` (mean ± std, Δ vs B1, pass/fail), notebook that runs 2 seeds in parallel
 2. (done, gain) A1 input size: 960×540 → native 1280×720 (target mAP_small)
 3. (done, no clear effect) A2 rare classes: repeat-factor sampling t = 0.2, same steps per epoch (target rider AP50)
-4. A3 box loss: GIoU in the ROI head (target mAP75, mAP)
+4. (done, no clear effect) A3 box loss: GIoU in the ROI head, weight 10 (target mAP75, mAP)
 5. B2: combine the winners, 3 seeds, ablation table, refit Platt, test used once
 6. Ray Tune sweep (optional, last): small HPO on the B2 recipe, reported as one extra row

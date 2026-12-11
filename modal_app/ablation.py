@@ -4,6 +4,7 @@ From the repo root on the laptop (setup: modal_app/README.md):
 
     modal run --detach modal_app/ablation.py                                # A1, seeds 42 + 43
     modal run --detach modal_app/ablation.py --experiment a1_size --seeds 42,43
+    modal run --detach modal_app/ablation.py --experiment a1_size --seeds 42,43,44 --final-test  # B2
 
 Everything runs inside Modal, so the laptop can close once the run has started:
 
@@ -14,6 +15,10 @@ Everything runs inside Modal, so the laptop can close once the run has started:
                (same command as notebook section 5; resumes from last.ckpt after a retry).
   3. summary   perception.eval.ablation_summary (same code as notebook sections 6-7).
   4. sync_out  rclone: Volume -> Drive (new runs, MLflow artifacts, results.csv, handoff).
+
+With --final-test (B2, Phase 3 step 5; test used once), between 3 and 4:
+  3a. test_predict  GPU: `perception.eval.run_eval ... eval_set=test +allow_test=true` on <exp>_s42
+  3b. test_report   CPU: perception.eval.final_test (bootstrap vs B1 on test, Platt refit on val)
 
 MLflow runs go to the same Neon database (secret NEON_MLFLOW_URL).
 """
@@ -38,6 +43,8 @@ B1_FILES = ["runs/b1/preds_val.parquet", "runs/b1/slices_val.csv", "runs/b1/mlfl
             *[f"runs/{r}/{f}" for r in ("b1_s43", "b1_s44")
               for f in ("slices_val.csv", "mlflow_run_id.txt")]]
 DVC_OUTS = ["data/splits/splits.parquet", "data/hard_cases/hard_cases.parquet"]
+B1_TEST_PREDS = "runs/b1/preds_test.parquet"   # Phase 2's one-time B1 test predictions
+FINAL_HANDOFF = "handoff/phase3/b2"
 
 
 # ---------- pure helpers (tested in tests/test_modal_app.py) ----------
@@ -56,20 +63,24 @@ def dvc_store_paths(md5: str) -> list[str]:
     return [f"dvc-store/files/md5/{md5[:2]}/{md5[2:]}", f"dvc-store/{md5[:2]}/{md5[2:]}"]
 
 
-def sync_in_includes(experiment: str, seeds: list[int], md5s: dict[str, str]) -> list[str]:
+def sync_in_includes(experiment: str, seeds: list[int], md5s: dict[str, str],
+                     final_test: bool = False) -> list[str]:
     """Drive files the run needs (rclone --include patterns, relative to perception-service/)."""
     inc = ["data/manifest/**", "data/images/images_subset.zip", "data/images/images_subset.json",
            "experiments/results.csv", *B1_FILES]
+    if final_test:
+        inc += [B1_TEST_PREDS, f"{FINAL_HANDOFF}/**"]
     for md5 in md5s.values():
         inc += dvc_store_paths(md5)
     inc += [f"runs/{experiment}_s{s}/**" for s in seeds]  # earlier partial runs -> resume
     return inc
 
 
-def sync_out_includes(experiment: str, seeds: list[int]) -> list[str]:
+def sync_out_includes(experiment: str, seeds: list[int], final_test: bool = False) -> list[str]:
     """New files to copy back to Drive (rclone copy never deletes anything on Drive)."""
-    return [*[f"runs/{experiment}_s{s}/**" for s in seeds], "mlflow-artifacts/**",
-            "experiments/results.csv", f"handoff/phase3/{experiment}/**"]
+    out = [*[f"runs/{experiment}_s{s}/**" for s in seeds], "mlflow-artifacts/**",
+           "experiments/results.csv", f"handoff/phase3/{experiment}/**"]
+    return out + [f"{FINAL_HANDOFF}/**"] if final_test else out
 
 
 # ---------- Modal setup ----------
@@ -152,12 +163,13 @@ def _mlflow_client():
 
 
 @app.function(**COMMON, cpu=4, memory=8192, timeout=3 * 3600)
-def sync_in(experiment: str, seeds: list[int]) -> None:
+def sync_in(experiment: str, seeds: list[int], final_test: bool = False) -> None:
     md5s = dvc_md5s(Path(f"{REPO}/dvc.lock").read_text())
-    _rclone(os.environ["DRIVE_REMOTE"], DRIVE, sync_in_includes(experiment, seeds, md5s))
+    _rclone(os.environ["DRIVE_REMOTE"], DRIVE,
+            sync_in_includes(experiment, seeds, md5s, final_test))
     volume.commit()
-    missing = [f for f in ["data/images/images_subset.zip", *B1_FILES]
-               if not (Path(DRIVE) / f).exists()]
+    need = ["data/images/images_subset.zip", *B1_FILES, *([B1_TEST_PREDS] if final_test else [])]
+    missing = [f for f in need if not (Path(DRIVE) / f).exists()]
     if missing:
         raise FileNotFoundError(f"not found on Drive ({os.environ['DRIVE_REMOTE']}): {missing}")
 
@@ -204,17 +216,67 @@ def summary(experiment: str, seeds: list[int], git_sha: str) -> list[str]:
     return verdict_lines(report, experiment)
 
 
+@app.function(**COMMON, gpu=GPU, cpu=8, memory=32768, timeout=3 * 3600,
+              single_use_containers=True)
+def test_predict(experiment: str) -> str:
+    """B2 test predictions, once: run_eval on <experiment>_s42 (reuses saved predictions)."""
+    run_name = f"{experiment}_s42"
+    if (Path(DRIVE) / f"runs/{run_name}/preds_test.parquet").exists():
+        print(f"{run_name}: test predictions already saved, not predicting again")
+        return run_name
+    _prepare_splits()
+    _prepare_images()
+    env = {**os.environ, "MLFLOW_TRACKING_URI": os.environ["NEON_MLFLOW_URL"]}
+    cmd = ["python", "-m", "perception.eval.run_eval", f"experiment={experiment}",
+           f"run_name={run_name}", "eval_set=test", "+allow_test=true"]
+    print("$", " ".join(cmd), flush=True)
+    try:
+        subprocess.run(cmd, check=True, env=env, cwd=REPO)
+    finally:
+        volume.commit()
+    return run_name
+
+
+@app.function(**COMMON, cpu=16, memory=32768, timeout=4 * 3600)
+def test_report(experiment: str, git_sha: str) -> list[str]:
+    """B2 vs B1 on test (200-resample paired bootstrap), Platt refit on val, handoff."""
+    import datetime
+
+    from perception.eval.final_test import final_test_report, headline
+    from perception.train.tracking import saved_run_id
+
+    _prepare_splits()
+    run_name = f"{experiment}_s42"
+    report = final_test_report(DRIVE, run_name, "data/splits/splits.parquet",
+                               Path(DRIVE) / "data/manifest", progress=False,
+                               extra={"platform": f"Modal {GPU}", "git_sha": git_sha})
+    volume.commit()
+    rid = saved_run_id(Path(DRIVE) / f"runs/{run_name}")
+    if rid:
+        client = _mlflow_client()
+        for k, row in report["test_overall_ci"].items():
+            client.log_metric(rid, f"test/{k}", float(row["b"]))
+        for k in ["platt_a", "platt_b", "test_ece_raw", "test_ece_platt"]:
+            client.log_metric(rid, f"calib/{k}", float(report["calibration"][k]))
+        client.set_tag(rid, "test_evaluated", datetime.date.today().isoformat())
+        client.set_tag(rid, "role", "B2")
+        for f in (Path(DRIVE) / f"runs/{run_name}/test").iterdir():
+            client.log_artifact(rid, str(f), artifact_path="test")
+    return headline(report)
+
+
 @app.function(**COMMON, cpu=4, memory=8192, timeout=3 * 3600)
-def sync_out(experiment: str, seeds: list[int]) -> None:
+def sync_out(experiment: str, seeds: list[int], final_test: bool = False) -> None:
     volume.reload()
-    _rclone(DRIVE, os.environ["DRIVE_REMOTE"], sync_out_includes(experiment, seeds))
+    _rclone(DRIVE, os.environ["DRIVE_REMOTE"], sync_out_includes(experiment, seeds, final_test))
 
 
 @app.function(**COMMON, cpu=1, memory=2048, timeout=24 * 3600)
-def pipeline(experiment: str, seeds: list[int], git_sha: str) -> list[str]:
+def pipeline(experiment: str, seeds: list[int], git_sha: str,
+             final_test: bool = False) -> list[str]:
     """Runs remotely, so the steps go on after the laptop disconnects (modal run --detach)."""
     print(f"[1/4] Drive -> Volume ({experiment}, seeds {seeds})", flush=True)
-    sync_in.remote(experiment, seeds)
+    sync_in.remote(experiment, seeds, final_test)
     print(f"[2/4] training {len(seeds)} seeds in parallel on {GPU}", flush=True)
     calls = [train.spawn(experiment, s) for s in seeds]
     done = [c.get() for c in calls]
@@ -222,14 +284,21 @@ def pipeline(experiment: str, seeds: list[int], git_sha: str) -> list[str]:
     print("[3/4] summary vs B1 (200-resample bootstrap)", flush=True)
     lines = summary.remote(experiment, seeds, git_sha)
     print("\n".join(lines), flush=True)
+    if final_test:
+        print(f"[3a] B2 test predictions, once ({experiment}_s42, {GPU})", flush=True)
+        test_predict.remote(experiment)
+        print("[3b] B2 vs B1 on test + Platt refit", flush=True)
+        test_lines = test_report.remote(experiment, git_sha)
+        print("\n".join(test_lines), flush=True)
+        lines = lines + test_lines
     print("[4/4] Volume -> Drive", flush=True)
-    sync_out.remote(experiment, seeds)
+    sync_out.remote(experiment, seeds, final_test)
     print(f"Done. Handoff on Drive: handoff/phase3/{experiment}/", flush=True)
     return lines
 
 
 @app.local_entrypoint()
-def main(experiment: str = "a1_size", seeds: str = "42,43"):
+def main(experiment: str = "a1_size", seeds: str = "42,43", final_test: bool = False):
     seed_list = [int(s) for s in seeds.split(",")]
     if 42 not in seed_list:
         raise SystemExit("seed 42 is required: the bootstrap pairs B1 seed 42 with this seed 42")
@@ -242,7 +311,9 @@ def main(experiment: str = "a1_size", seeds: str = "42,43"):
     dirty = git("status", "--porcelain", "--", "src", "configs")
     if dirty:
         print("WARNING: uncommitted changes in src/ or configs/ are used for this run:\n" + dirty)
+    if final_test:
+        print(f"FINAL TEST: {experiment}_s42 is B2 and is scored on test (used once).")
     print(f"Starting {experiment} seeds {seed_list} on {GPU} (git {sha[:8]}).")
     print("With --detach you can close the laptop; follow the logs in the Modal dashboard.")
-    for line in pipeline.remote(experiment, seed_list, sha):
+    for line in pipeline.remote(experiment, seed_list, sha, final_test):
         print(line)

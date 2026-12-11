@@ -67,6 +67,20 @@ modal run --detach modal_app/ablation.py --experiment a3_giou --seeds 42,43
 ```
 Trains at 960×540 like B1, so ~2 h (A2 took 1.97 h per seed on L4). Handoff in `handoff/phase3/a3_giou/`.
 
+## Run B2 (Phase 3 step 5: final model, test used once)
+
+B2 = the A1 recipe (the only Phase 3 gain). A1 seeds 42 and 43 are reused (finished seeds are
+skipped); only seed 44 trains. Then `a1_size_s42` is scored on test **once** and compared with B1
+on test (200-resample paired bootstrap), and Platt is refit on its val predictions.
+
+```powershell
+modal run --detach modal_app/ablation.py --experiment a1_size --seeds 42,43,44 --final-test
+```
+Time (estimate): ~10 min sync, ~3 h for seed 44 (1280×720), ~10 min test predictions,
+~30–60 min test bootstrap. Handoff: `handoff/phase3/a1_size/` (3-seed summary) and
+`handoff/phase3/b2/` (`b2_test_report.json`, `figures/b2_test_reliability.png`).
+Re-running never predicts on test again (saved predictions and bootstrap results are reused).
+
 ## When it is done
 
 On Drive, exactly as after the Colab notebook:

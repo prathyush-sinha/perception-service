@@ -1,0 +1,179 @@
+{
+  "experiment": "a3_giou",
+  "change": "roi_giou_w10",
+  "seeds": [
+    42,
+    43
+  ],
+  "targets": [
+    "val_mAP75"
+  ],
+  "bootstrap": {
+    "n": 200,
+    "seed": 42,
+    "min_score": 0.0,
+    "pair": "b1 vs a3_giou_s42"
+  },
+  "train_hours": {
+    "a3_giou_s42": 2.03,
+    "a3_giou_s43": 2.1
+  },
+  "platform": "Modal L4",
+  "git_sha": "15bb17925509bc495fcd3cde6f855bfd2e6097f0",
+  "report": {
+    "val_mAP": {
+      "target": true,
+      "b1_mean": 0.3385,
+      "b1_std": 0.0014,
+      "bar": 0.0028,
+      "mean": 0.3368,
+      "std": 0.0055,
+      "seeds": 2.0,
+      "delta_mean": -0.0017,
+      "delta_s42": 0.0005,
+      "ci_low": -0.0062,
+      "ci_high": 0.0083,
+      "verdict": "no clear effect"
+    },
+    "val_mAP50": {
+      "target": false,
+      "b1_mean": 0.5914,
+      "b1_std": 0.0045,
+      "bar": 0.0089,
+      "mean": 0.5838,
+      "std": 0.0076,
+      "seeds": 2.0,
+      "delta_mean": -0.0076,
+      "delta_s42": -0.0065,
+      "ci_low": -0.0173,
+      "ci_high": 0.0046,
+      "verdict": "no clear effect"
+    },
+    "val_mAP75": {
+      "target": true,
+      "b1_mean": 0.3352,
+      "b1_std": 0.0047,
+      "bar": 0.0094,
+      "mean": 0.3348,
+      "std": 0.0039,
+      "seeds": 2.0,
+      "delta_mean": -0.0004,
+      "delta_s42": 0.0051,
+      "ci_low": -0.0072,
+      "ci_high": 0.0187,
+      "verdict": "no clear effect"
+    },
+    "val_mAP_small": {
+      "target": false,
+      "b1_mean": 0.1136,
+      "b1_std": 0.0016,
+      "bar": 0.0032,
+      "mean": 0.1101,
+      "std": 0.0044,
+      "seeds": 2.0,
+      "delta_mean": -0.0035,
+      "delta_s42": 0.0014,
+      "ci_low": -0.0057,
+      "ci_high": 0.0079,
+      "verdict": "no clear effect"
+    },
+    "AP50_car": {
+      "target": false,
+      "b1_mean": 0.7991,
+      "b1_std": 0.0021,
+      "bar": 0.0043,
+      "mean": 0.7952,
+      "std": 0.0016,
+      "seeds": 2.0,
+      "delta_mean": -0.0038,
+      "delta_s42": -0.0019,
+      "ci_low": -0.0055,
+      "ci_high": 0.0002,
+      "verdict": "no clear effect"
+    },
+    "AP50_truck": {
+      "target": false,
+      "b1_mean": 0.6371,
+      "b1_std": 0.0063,
+      "bar": 0.0126,
+      "mean": 0.6269,
+      "std": 0.0067,
+      "seeds": 2.0,
+      "delta_mean": -0.0102,
+      "delta_s42": -0.0126,
+      "ci_low": -0.0246,
+      "ci_high": 0.0005,
+      "verdict": "no clear effect"
+    },
+    "AP50_bus": {
+      "target": false,
+      "b1_mean": 0.6281,
+      "b1_std": 0.0019,
+      "bar": 0.0037,
+      "mean": 0.633,
+      "std": 0.0066,
+      "seeds": 2.0,
+      "delta_mean": 0.0048,
+      "delta_s42": 0.0097,
+      "ci_low": -0.0061,
+      "ci_high": 0.027,
+      "verdict": "no clear effect"
+    },
+    "AP50_person": {
+      "target": false,
+      "b1_mean": 0.6747,
+      "b1_std": 0.0018,
+      "bar": 0.0036,
+      "mean": 0.6722,
+      "std": 0.0051,
+      "seeds": 2.0,
+      "delta_mean": -0.0026,
+      "delta_s42": -0.0007,
+      "ci_low": -0.0073,
+      "ci_high": 0.0067,
+      "verdict": "no clear effect"
+    },
+    "AP50_rider": {
+      "target": false,
+      "b1_mean": 0.469,
+      "b1_std": 0.0063,
+      "bar": 0.0125,
+      "mean": 0.452,
+      "std": 0.0199,
+      "seeds": 2.0,
+      "delta_mean": -0.017,
+      "delta_s42": 0.0017,
+      "ci_low": -0.0228,
+      "ci_high": 0.025,
+      "verdict": "no clear effect"
+    },
+    "AP50_bike": {
+      "target": false,
+      "b1_mean": 0.5121,
+      "b1_std": 0.0047,
+      "bar": 0.0094,
+      "mean": 0.5088,
+      "std": 0.0006,
+      "seeds": 2.0,
+      "delta_mean": -0.0033,
+      "delta_s42": -0.0083,
+      "ci_low": -0.0306,
+      "ci_high": 0.0137,
+      "verdict": "no clear effect"
+    },
+    "AP50_motor": {
+      "target": false,
+      "b1_mean": 0.4195,
+      "b1_std": 0.0272,
+      "bar": 0.0544,
+      "mean": 0.3984,
+      "std": 0.0137,
+      "seeds": 2.0,
+      "delta_mean": -0.0211,
+      "delta_s42": -0.0331,
+      "ci_low": -0.0907,
+      "ci_high": 0.0229,
+      "verdict": "no clear effect"
+    }
+  }
+}
