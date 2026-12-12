@@ -37,7 +37,8 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 3 step 2 (A1) done 2026-12-11: native 1280×720 is a **gain**: val mAP_small 0.144 vs 0.114 (Δ +0.030 [0.020, 0.050]), mAP 0.359 vs 0.339 (Δ +0.021 [0.010, 0.028]); mAP75 / bus / rider / motor no clear effect; ~1.8× pixels (slower training); `reports/a1_size_report.csv`, `reports/a1_size_summary.json`, `experiments/results.csv`. B2 candidate.
 - Phase 3 step 3 (A2) done 2026-12-11: RFS t = 0.2 has **no clear effect**: rider AP50 Δ +0.005 [−0.021, +0.040], motor Δ +0.015, mAP Δ −0.001; car/truck slightly down. `reports/a2_rfs_report.csv`, `reports/a2_rfs_summary.json`. 
 - Phase 3 step 4 (A3) done 2026-12-11: GIoU (weight 10) in the ROI head has **no clear effect**: mAP75 Δ −0.000 [−0.007, +0.019], mAP Δ −0.002. `reports/a3_giou_report.csv`, `reports/a3_giou_summary.json`. 
-- Phase 3 step 5 (B2) done 2026-12-12: B2 = A1 recipe (`a1_size_s42`); test mAP 0.355 [0.341, 0.373], Δ vs B1 +0.018 [0.010, 0.027]; Platt a=0.929, b=−1.414 (test ECE 0.005); `reports/phase3_summary.md`, `reports/b2_test_report.json`. Step 6 (Ray Tune demo) done 2026-12-12: defaults (lr 0.01, wd 1e-4) best of 8 trials; recipe unchanged. **Phase 3 DONE.** Next: plan Phase 4 (depth head moved there), runnable on Google Colab (not Modal).
+- Phase 3 step 5 (B2) done 2026-12-12: B2 = A1 recipe (`a1_size_s42`); test mAP 0.355 [0.341, 0.373], Δ vs B1 +0.018 [0.010, 0.027]; Platt a=0.929, b=−1.414 (test ECE 0.005); `reports/phase3_summary.md`, `reports/b2_test_report.json`. Step 6 (Ray Tune demo) done 2026-12-12: defaults (lr 0.01, wd 1e-4) best of 8 trials; recipe unchanged. **Phase 3 DONE.**
+- Phase 4 (depth head, Colab only) agreed 2026-12-12. Next: step 1 teacher check (`notebooks/13_depth_teacher.ipynb`).
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -64,3 +65,12 @@ Every ablation follows `experiments/protocol.md` (2 seeds, val only, 2 × std ba
 4. (done, no clear effect) A3 box loss: GIoU in the ROI head, weight 10 (target mAP75, mAP)
 5. (done) B2: combine the winners (= A1 only), 3 seeds, ablation table, refit Platt, test used once
 6. (done) Ray Tune demo (trends only): 8 trials of lr × weight decay on a 2-epoch, 3k-image budget; defaults were best; B2 stays the Phase 3 model
+
+## Phase 4 plan (depth head, Google Colab only)
+Long steps save partial results to Drive and skip finished work on a re-run; parallel option by default.
+1. Teacher check: Depth Anything V2 metric outdoor Small and Large on ~200 val images; distances plausible, speed
+2. Pseudo-labels: Large on all 23,157 images, 320×180 fp16 maps in shards of 1,000 on Drive (resumable, can split over 2 sessions)
+3. Depth head code: dense head on the FPN, depth loss, per-box distance (median in box); tests + smoke run
+4. D1 joint training: B2 recipe + depth loss, seeds 42 and 43 in parallel, compared to B2 under the protocol
+5. Depth eval: agreement with the teacher on val (by class, distance band, day/night); joint vs detector + Small (accuracy, p50/p95 latency)
+6. Test used once, `reports/phase4_summary.md`, DECISIONS rows
