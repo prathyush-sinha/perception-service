@@ -25,7 +25,7 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Step 5: Pandera checks in `src/perception/data/` (`schemas.py`, `checks.py`), run by `notebooks/03_validate_manifest.ipynb`; all 5 check groups pass on the real manifest (0 out-of-bounds boxes, 0 images without boxes; rare classes: rider 0.35%, motor 0.23%, train 0.01%). Note: `image_name` has no `.jpg` extension.
 - Step 6: splits + hard-case set built by the DVC stage `make_splits` (`dvc.yaml`, `params.yaml`, code in `src/perception/data/`), run by `notebooks/04_make_splits.ipynb` on Colab; outputs `data/splits/splits.parquet` (train 15,020 / val 2,500 / test 2,480) and `data/hard_cases/hard_cases.parquet` (3,157 eval-only images); DVC remote `MyDrive/perception-service/dvc-store/`; metrics in `reports/step6_summary.json`.
 - Phase 1 complete. Phase 2 (baseline + eval rigor) agreed 2026-12-08.
-- Phase 2 step 1 done: `notebooks/05_prepare_images.ipynb` built `MyDrive/perception-service/data/images/images_subset.zip` (23,157 images; unzip to Colab disk each session); `BDDDetection` Dataset in `src/perception/data/dataset.py` (7 classes, 960×540). Thin val classes: rider 151 boxes, motor 109.
+- Phase 2 step 1 done: `notebooks/05_prepare_images.ipynb` built `MyDrive/perception-service/data/images/images_subset.zip` (23,053 unique images; unzip to Colab disk each session); `BDDDetection` Dataset in `src/perception/data/dataset.py` (7 classes, 960×540). Thin val classes: rider 151 boxes, motor 109.
 - Phase 2 step 2 done (code): eval harness in `src/perception/eval/` (pycocotools, native 1280×720, per class / slice / hard-case tag). 
 - Phase 2 step 3 done: B0 (COCO Faster R-CNN v2, no training) via `notebooks/06_baseline_b0.ipynb`; val mAP 0.250 / mAP50 0.437 / small 0.070, night 0.184, rider 0 (87 of 151 riders called "person"); hard-case set 0.225; `reports/b0_summary.json`. 
 - Phase 2 step 4 done: training pipeline (`src/perception/train/`, `configs/`, `notebooks/07_train.ipynb`); smoke run passed incl. resume; MLflow on Neon db `mlflow`. T4 speed 1.19 it/s at batch 8 (~26 min/epoch on full train + ~6 min val). 
@@ -39,7 +39,8 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 3 step 4 (A3) done 2026-12-11: GIoU (weight 10) in the ROI head has **no clear effect**: mAP75 Δ −0.000 [−0.007, +0.019], mAP Δ −0.002. `reports/a3_giou_report.csv`, `reports/a3_giou_summary.json`. 
 - Phase 3 step 5 (B2) done 2026-12-12: B2 = A1 recipe (`a1_size_s42`); test mAP 0.355 [0.341, 0.373], Δ vs B1 +0.018 [0.010, 0.027]; Platt a=0.929, b=−1.414 (test ECE 0.005); `reports/phase3_summary.md`, `reports/b2_test_report.json`. Step 6 (Ray Tune demo) done 2026-12-12: defaults (lr 0.01, wd 1e-4) best of 8 trials; recipe unchanged. **Phase 3 DONE.**
 - Phase 4 (depth head, Colab only) agreed 2026-12-12.
-- Phase 4 step 1 done 2026-12-12: teacher check (`notebooks/13_depth_teacher.ipynb`); Large passes (pinhole rank corr 0.82, car median 51 m, 15% at 80 m cap); Small fails at night (δ<1.25 0.45); Large 179 ms/img on T4; `reports/teacher_check_summary.json`. Next: step 2 pseudo-labels (`notebooks/14_depth_labels.ipynb`).
+- Phase 4 step 1 done 2026-12-12: teacher check (`notebooks/13_depth_teacher.ipynb`); Large passes (pinhole rank corr 0.82, car median 51 m, 15% at 80 m cap); Small fails at night (δ<1.25 0.45); Large 179 ms/img on T4; `reports/teacher_check_summary.json`. 
+- Phase 4 step 2 done 2026-12-12: pseudo-labels (`notebooks/14_depth_labels.ipynb`), 24 shards, 23,053 images, Drive `data/depth/large_320x180/`; `reports/depth_labels_summary.json`. Next: step 3 depth head (`src/perception/models/depth_head.py`, `src/perception/depth/store.py`, `configs/experiment/d1_smoke.yaml` / `d1_depth.yaml`, smoke run `notebooks/15_depth_smoke.ipynb`).
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -70,7 +71,7 @@ Every ablation follows `experiments/protocol.md` (2 seeds, val only, 2 × std ba
 ## Phase 4 plan (depth head, Google Colab only)
 Long steps save partial results to Drive and skip finished work on a re-run; parallel option by default.
 1. (done) Teacher check: Depth Anything V2 metric outdoor Small and Large on ~200 val images; distances plausible, speed
-2. Pseudo-labels: Large on all 23,157 images, 320×180 fp16 maps in shards of 1,000 on Drive (resumable, can split over 2 sessions)
+2. (done) Pseudo-labels: Large on all 23,053 images, 320×180 fp16 maps in shards of 1,000 on Drive (resumable, can split over 2 sessions)
 3. Depth head code: dense head on the FPN, depth loss, per-box distance (median in box); tests + smoke run
 4. D1 joint training: B2 recipe + depth loss, seeds 42 and 43 in parallel, compared to B2 under the protocol
 5. Depth eval: agreement with the teacher on val (by class, distance band, day/night); joint vs detector + Small (accuracy, p50/p95 latency)

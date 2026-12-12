@@ -79,13 +79,17 @@ class BDDDetection(Dataset):
         boxes: pd.DataFrame,
         size: tuple[int, int] | None = DEFAULT_SIZE,
         hflip_prob: float = 0.0,
+        depth_store=None,
     ):
         """`hflip_prob` > 0 only for training. Flips use torch's RNG, which
-        DataLoader seeds per worker, so workers don't repeat each other."""
+        DataLoader seeds per worker, so workers don't repeat each other.
+        `depth_store` (Phase 4, a `perception.depth.store.DepthStore`) adds the teacher
+        depth map as `target["depth"]` (float [1, 180, 320], metres), flipped with the image."""
         self.images_dir = Path(images_dir)
         self.names = list(names)
         self.size = size
         self.hflip_prob = hflip_prob
+        self.depth_store = depth_store
 
         boxes = filter_boxes(boxes, self.names)
         self._boxes: dict[str, np.ndarray] = {}
@@ -116,16 +120,23 @@ class BDDDetection(Dataset):
         boxes, labels = boxes[valid], labels[valid]
 
         image = pil_to_tensor(img).float().div_(255.0)
+        depth = None
+        if self.depth_store is not None:
+            depth = torch.from_numpy(self.depth_store.get(name)).unsqueeze(0)
         if self.hflip_prob > 0 and torch.rand(()).item() < self.hflip_prob:
             image = image.flip(-1)
             boxes = boxes.copy()
             boxes[:, [0, 2]] = w - boxes[:, [2, 0]]
+            if depth is not None:
+                depth = depth.flip(-1)
 
         target = {
             "boxes": torch.from_numpy(boxes).reshape(-1, 4),
             "labels": torch.from_numpy(labels),
             "image_id": torch.tensor(idx, dtype=torch.int64),
         }
+        if depth is not None:
+            target["depth"] = depth
         return image, target
 
 

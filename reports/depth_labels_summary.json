@@ -1,0 +1,13 @@
+{
+ "shards": 24,
+ "images": 23053,
+ "label_hw": [
+  180,
+  320
+ ],
+ "gb_on_drive": 2.66,
+ "gpu": "Tesla T4",
+ "model": "depth-anything/Depth-Anything-V2-Metric-Outdoor-Large-hf",
+ "mean_depth_m": 26.52,
+ "share_px_at_cap": 0.0134
+}

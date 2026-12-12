@@ -49,9 +49,11 @@ def build_detector(
     trainable_backbone_layers: int = 3,
     box_loss: str = "smooth_l1",
     box_loss_weight: float = GIOU_WEIGHT,
+    depth: dict | None = None,
 ):
     """B1 and later: COCO-pretrained Faster R-CNN with a new box head for our classes.
-    `box_loss="giou"` (A3) swaps the ROI head's smooth L1 box loss for GIoU."""
+    `box_loss="giou"` (A3) swaps the ROI head's smooth L1 box loss for GIoU.
+    `depth={"enabled": True, ...}` (Phase 4) adds the depth head on the FPN."""
     if box_loss not in ("smooth_l1", "giou"):
         raise ValueError(f"box_loss must be smooth_l1 or giou, got {box_loss!r}")
     model = fasterrcnn_resnet50_fpn_v2(
@@ -66,4 +68,10 @@ def build_detector(
     model.roi_heads.box_predictor = FastRCNNPredictor(in_features, num_classes)
     if box_loss == "giou":
         use_giou_box_loss(model, box_loss_weight)
+    if depth and depth.get("enabled"):
+        from perception.models.depth_head import add_depth_head
+
+        add_depth_head(model, mid_channels=depth.get("mid_channels", 128),
+                       loss_weight=depth.get("loss_weight", 1.0),
+                       silog_lambda=depth.get("silog_lambda", 0.85))
     return model

@@ -1,0 +1,15 @@
+# @package _global_
+# D1 (Phase 4): B2 recipe (= A1, 1280x720) + depth head distilled from the teacher maps.
+# Seeds 42 and 43 in parallel (2 Colab sessions), compared to B2 under experiments/protocol.md:
+#   python -m perception.train.run experiment=d1_depth seed=42 run_name=d1_depth_s42
+#   python -m perception.train.run experiment=d1_depth seed=43 run_name=d1_depth_s43
+defaults:
+  - a1_size
+  - _self_
+run_name: d1_depth
+change: depth_head
+model:
+  depth:
+    enabled: true
+data:
+  depth_store: /content/local/depth/large_320x180.npy   # built by notebook 15 / 16 from Drive shards

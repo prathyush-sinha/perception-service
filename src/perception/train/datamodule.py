@@ -34,9 +34,15 @@ class BDDDataModule(L.LightningDataModule):
                            self.seed)
         boxes = load_boxes(self.paths.manifest, train_names + val_names)
         size = tuple(self.cfg.input_size)
+        store = None
+        if self.cfg.get("depth_store"):  # Phase 4: teacher depth maps as targets
+            from perception.depth.store import DepthStore
+
+            store = DepthStore(self.cfg.depth_store)
         self.train_ds = BDDDetection(self.paths.images_dir, train_names, boxes, size=size,
-                                     hflip_prob=self.cfg.hflip_prob)
-        self.val_ds = BDDDetection(self.paths.images_dir, val_names, boxes, size=size)
+                                     hflip_prob=self.cfg.hflip_prob, depth_store=store)
+        self.val_ds = BDDDetection(self.paths.images_dir, val_names, boxes, size=size,
+                                   depth_store=store)
         self.val_gt = load_eval_boxes(self.paths.manifest, val_names)
         rfs_t = self.cfg.get("rfs_t")
         if rfs_t:  # A2 (Phase 3): same number of draws per epoch, weighted by repeat factor

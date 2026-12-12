@@ -41,10 +41,12 @@ class DetectorModule(L.LightningModule):
             trainable_backbone_layers=model_cfg["trainable_backbone_layers"],
             box_loss=model_cfg.get("box_loss", "smooth_l1"),
             box_loss_weight=model_cfg.get("box_loss_weight", 10.0),
+            depth=model_cfg.get("depth"),
         )
         self.train_cfg = train_cfg
         self.input_size = tuple(input_size)
         self._val_frames: list[pd.DataFrame] = []
+        self._val_depth = {"abs_rel": 0.0, "delta1": 0.0, "n": 0.0}
 
     def forward(self, images):
         return self.model(images)
@@ -63,6 +65,7 @@ class DetectorModule(L.LightningModule):
 
     def on_validation_epoch_start(self) -> None:
         self._val_frames = []
+        self._val_depth = {"abs_rel": 0.0, "delta1": 0.0, "n": 0.0}
 
     def validation_step(self, batch, batch_idx):
         images, targets = batch
@@ -70,6 +73,16 @@ class DetectorModule(L.LightningModule):
         names = self.trainer.datamodule.val_ds.names
         batch_names = [names[int(t["image_id"])] for t in targets]
         self._val_frames.append(outputs_to_frame(batch_names, outputs, input_size=self.input_size))
+        if outputs and "depth" in outputs[0] and "depth" in targets[0]:   # Phase 4 depth head
+            from perception.models.depth_head import depth_metric_sums
+
+            pred = torch.stack([o["depth"] for o in outputs])
+            target = torch.stack([t["depth"][0] for t in targets]).to(pred.device)
+            if pred.shape[-2:] != target.shape[-2:]:
+                pred = torch.nn.functional.interpolate(pred[:, None], size=target.shape[-2:],
+                                                       mode="bilinear", align_corners=False)[:, 0]
+            for k, v in depth_metric_sums(pred, target).items():
+                self._val_depth[k] += v
 
     def on_validation_epoch_end(self) -> None:
         if self.trainer.sanity_checking or not self._val_frames:
@@ -82,6 +95,10 @@ class DetectorModule(L.LightningModule):
         for k, v in m.items():
             if k.startswith("AP"):
                 self.log(f"val/{k}", 0.0 if math.isnan(v) else v)
+        n = self._val_depth["n"]
+        if n:  # pixel-level agreement with the teacher on val
+            self.log("val/depth_abs_rel", self._val_depth["abs_rel"] / n)
+            self.log("val/depth_delta1", self._val_depth["delta1"] / n)
         self._val_frames = []
 
     def configure_optimizers(self):
