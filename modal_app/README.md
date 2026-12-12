@@ -81,6 +81,19 @@ Time (estimate): ~10 min sync, ~3 h for seed 44 (1280×720), ~10 min test predic
 `handoff/phase3/b2/` (`b2_test_report.json`, `figures/b2_test_reliability.png`).
 Re-running never predicts on test again (saved predictions and bootstrap results are reused).
 
+## Run the Ray Tune demo (Phase 3 step 6, trends only)
+
+8 trials of lr × weight decay on a shrunk budget (2 epochs, 960×540, 3,000 train / 1,000 val images,
+`configs/experiment/tune_demo.yaml`). Trial 1 = the defaults (lr 0.01, wd 1e-4). One L4, trials one
+after another. A re-run skips finished trials.
+
+```powershell
+modal run --detach modal_app/ablation.py --tune-demo                  # 8 trials
+modal run --detach modal_app/ablation.py --tune-demo --num-samples 6  # fewer
+```
+Time (estimate): ~10 min sync, ~2–3 h sweep. The first run also builds a new image (Ray added, a few
+min). Handoff: `handoff/phase3/tune_demo/` (`tune_demo_results.csv`, `tune_demo_summary.json`).
+
 ## When it is done
 
 On Drive, exactly as after the Colab notebook:

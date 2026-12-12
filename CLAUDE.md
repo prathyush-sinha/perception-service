@@ -36,7 +36,8 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 3 step 1 done: ablation runner (`configs/experiment/a1_size.yaml`, `change` key + MLflow tags `change`/`seed`/`gpu`, `src/perception/eval/ablation.py`, `src/perception/eval/ablation_summary.py` shared by notebook 11 and Modal, `notebooks/11_ablation.ipynb`, `modal_app/`).
 - Phase 3 step 2 (A1) done 2026-12-11: native 1280×720 is a **gain**: val mAP_small 0.144 vs 0.114 (Δ +0.030 [0.020, 0.050]), mAP 0.359 vs 0.339 (Δ +0.021 [0.010, 0.028]); mAP75 / bus / rider / motor no clear effect; ~1.8× pixels (slower training); `reports/a1_size_report.csv`, `reports/a1_size_summary.json`, `experiments/results.csv`. B2 candidate.
 - Phase 3 step 3 (A2) done 2026-12-11: RFS t = 0.2 has **no clear effect**: rider AP50 Δ +0.005 [−0.021, +0.040], motor Δ +0.015, mAP Δ −0.001; car/truck slightly down. `reports/a2_rfs_report.csv`, `reports/a2_rfs_summary.json`. 
-- Phase 3 step 4 (A3) done 2026-12-11: GIoU (weight 10) in the ROI head has **no clear effect**: mAP75 Δ −0.000 [−0.007, +0.019], mAP Δ −0.002. `reports/a3_giou_report.csv`, `reports/a3_giou_summary.json`. Next: B2 (plan to be agreed).
+- Phase 3 step 4 (A3) done 2026-12-11: GIoU (weight 10) in the ROI head has **no clear effect**: mAP75 Δ −0.000 [−0.007, +0.019], mAP Δ −0.002. `reports/a3_giou_report.csv`, `reports/a3_giou_summary.json`. 
+- Phase 3 step 5 (B2) done 2026-12-12: B2 = A1 recipe (`a1_size_s42`); test mAP 0.355 [0.341, 0.373], Δ vs B1 +0.018 [0.010, 0.027]; Platt a=0.929, b=−1.414 (test ECE 0.005); `reports/phase3_summary.md`, `reports/b2_test_report.json`. Step 6 (Ray Tune demo) done 2026-12-12: defaults (lr 0.01, wd 1e-4) best of 8 trials; recipe unchanged. **Phase 3 DONE.** Next: plan Phase 4 (depth head moved there), runnable on Google Colab (not Modal).
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -61,5 +62,5 @@ Every ablation follows `experiments/protocol.md` (2 seeds, val only, 2 × std ba
 2. (done, gain) A1 input size: 960×540 → native 1280×720 (target mAP_small)
 3. (done, no clear effect) A2 rare classes: repeat-factor sampling t = 0.2, same steps per epoch (target rider AP50)
 4. (done, no clear effect) A3 box loss: GIoU in the ROI head, weight 10 (target mAP75, mAP)
-5. B2: combine the winners, 3 seeds, ablation table, refit Platt, test used once
-6. Ray Tune sweep (optional, last): small HPO on the B2 recipe, reported as one extra row
+5. (done) B2: combine the winners (= A1 only), 3 seeds, ablation table, refit Platt, test used once
+6. (done) Ray Tune demo (trends only): 8 trials of lr × weight decay on a 2-epoch, 3k-image budget; defaults were best; B2 stays the Phase 3 model

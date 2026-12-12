@@ -1,0 +1,17 @@
+# @package _global_
+# Phase 3 step 6: Ray Tune demo sweep budget (trends only). B1 recipe, shrunk:
+# 2 epochs (lr x0.1 for epoch 2), 960x540, 3,000 train / 1,000 val images (seeded sample).
+#   python -m perception.train.tune_demo --num-samples 8
+defaults:
+  - b1
+  - _self_
+run_name: tune_demo
+change: tune_demo
+train:
+  epochs: 2
+  lr_steps: [1]
+  warmup_iters: 100
+data:
+  input_size: [960, 540]
+  train_limit: 3000
+  val_limit: 1000

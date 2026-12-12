@@ -1,0 +1,273 @@
+{
+  "run": "a1_size_s42",
+  "base_run": "b1",
+  "test_images": 2480,
+  "bootstrap": {
+    "n": 200,
+    "seed": 42,
+    "min_score": 0.0,
+    "pair": "b1 vs a1_size_s42"
+  },
+  "val_mAP": 0.3593,
+  "test_overall_ci": {
+    "mAP": {
+      "a": 0.3369,
+      "a_ci_low": 0.3209,
+      "a_ci_high": 0.354,
+      "b": 0.3554,
+      "b_ci_low": 0.3411,
+      "b_ci_high": 0.3734,
+      "delta": 0.0184,
+      "delta_ci_low": 0.0101,
+      "delta_ci_high": 0.0274
+    },
+    "mAP50": {
+      "a": 0.592,
+      "a_ci_low": 0.567,
+      "a_ci_high": 0.6183,
+      "b": 0.6256,
+      "b_ci_low": 0.6025,
+      "b_ci_high": 0.6533,
+      "delta": 0.0337,
+      "delta_ci_low": 0.0148,
+      "delta_ci_high": 0.0508
+    },
+    "mAP75": {
+      "a": 0.3253,
+      "a_ci_low": 0.3064,
+      "a_ci_high": 0.3489,
+      "b": 0.3383,
+      "b_ci_low": 0.3215,
+      "b_ci_high": 0.3609,
+      "delta": 0.013,
+      "delta_ci_low": -0.003,
+      "delta_ci_high": 0.0306
+    },
+    "mAP_small": {
+      "a": 0.1151,
+      "a_ci_low": 0.1027,
+      "a_ci_high": 0.1427,
+      "b": 0.1377,
+      "b_ci_low": 0.1244,
+      "b_ci_high": 0.159,
+      "delta": 0.0227,
+      "delta_ci_low": 0.0107,
+      "delta_ci_high": 0.0344
+    },
+    "AR100": {
+      "a": 0.4904,
+      "a_ci_low": 0.4755,
+      "a_ci_high": 0.5072,
+      "b": 0.5095,
+      "b_ci_low": 0.494,
+      "b_ci_high": 0.5267,
+      "delta": 0.0191,
+      "delta_ci_low": 0.0108,
+      "delta_ci_high": 0.0266
+    },
+    "AP50_car": {
+      "a": 0.8033,
+      "a_ci_low": 0.7948,
+      "a_ci_high": 0.8089,
+      "b": 0.8216,
+      "b_ci_low": 0.8139,
+      "b_ci_high": 0.8272,
+      "delta": 0.0183,
+      "delta_ci_low": 0.0156,
+      "delta_ci_high": 0.0226
+    },
+    "AP50_truck": {
+      "a": 0.6181,
+      "a_ci_low": 0.5935,
+      "a_ci_high": 0.6522,
+      "b": 0.6394,
+      "b_ci_low": 0.6126,
+      "b_ci_high": 0.6664,
+      "delta": 0.0214,
+      "delta_ci_low": 0.0023,
+      "delta_ci_high": 0.0386
+    },
+    "AP50_bus": {
+      "a": 0.6264,
+      "a_ci_low": 0.5785,
+      "a_ci_high": 0.6716,
+      "b": 0.6641,
+      "b_ci_low": 0.6222,
+      "b_ci_high": 0.7071,
+      "delta": 0.0378,
+      "delta_ci_low": 0.0142,
+      "delta_ci_high": 0.0601
+    },
+    "AP50_person": {
+      "a": 0.6701,
+      "a_ci_low": 0.6463,
+      "a_ci_high": 0.6943,
+      "b": 0.7034,
+      "b_ci_low": 0.6774,
+      "b_ci_high": 0.7272,
+      "delta": 0.0333,
+      "delta_ci_low": 0.023,
+      "delta_ci_high": 0.0463
+    },
+    "AP50_rider": {
+      "a": 0.4836,
+      "a_ci_low": 0.3906,
+      "a_ci_high": 0.5752,
+      "b": 0.5366,
+      "b_ci_low": 0.4474,
+      "b_ci_high": 0.6204,
+      "delta": 0.053,
+      "delta_ci_low": 0.0146,
+      "delta_ci_high": 0.084
+    },
+    "AP50_bike": {
+      "a": 0.4977,
+      "a_ci_low": 0.4421,
+      "a_ci_high": 0.5647,
+      "b": 0.5228,
+      "b_ci_low": 0.4285,
+      "b_ci_high": 0.6007,
+      "delta": 0.0252,
+      "delta_ci_low": -0.0405,
+      "delta_ci_high": 0.0892
+    },
+    "AP50_motor": {
+      "a": 0.4447,
+      "a_ci_low": 0.3438,
+      "a_ci_high": 0.5609,
+      "b": 0.4913,
+      "b_ci_low": 0.3815,
+      "b_ci_high": 0.6041,
+      "delta": 0.0466,
+      "delta_ci_low": -0.0139,
+      "delta_ci_high": 0.1253
+    }
+  },
+  "test_slices_mAP_ci": {
+    "occluded": {
+      "images": 2480.0,
+      "a": 0.2625,
+      "a_ci_low": 0.2469,
+      "a_ci_high": 0.2837,
+      "b": 0.2789,
+      "b_ci_low": 0.2638,
+      "b_ci_high": 0.3025,
+      "delta": 0.0164,
+      "delta_ci_low": 0.0085,
+      "delta_ci_high": 0.0267
+    },
+    "day": {
+      "images": 1306.0,
+      "a": 0.3553,
+      "a_ci_low": 0.3365,
+      "a_ci_high": 0.376,
+      "b": 0.3743,
+      "b_ci_low": 0.3572,
+      "b_ci_high": 0.3959,
+      "delta": 0.019,
+      "delta_ci_low": 0.0105,
+      "delta_ci_high": 0.027
+    },
+    "night": {
+      "images": 964.0,
+      "a": 0.2951,
+      "a_ci_low": 0.2698,
+      "a_ci_high": 0.3225,
+      "b": 0.3095,
+      "b_ci_low": 0.2832,
+      "b_ci_high": 0.3437,
+      "delta": 0.0144,
+      "delta_ci_low": -0.0025,
+      "delta_ci_high": 0.0326
+    },
+    "dawn_dusk": {
+      "images": 204.0,
+      "a": 0.3308,
+      "a_ci_low": 0.2972,
+      "a_ci_high": 0.3941,
+      "b": 0.3461,
+      "b_ci_low": 0.3185,
+      "b_ci_high": 0.408,
+      "delta": 0.0154,
+      "delta_ci_low": -0.0177,
+      "delta_ci_high": 0.0475
+    },
+    "rainy": {
+      "images": 203.0,
+      "a": 0.3377,
+      "a_ci_low": 0.2688,
+      "a_ci_high": 0.4205,
+      "b": 0.3881,
+      "b_ci_low": 0.3022,
+      "b_ci_high": 0.4897,
+      "delta": 0.0505,
+      "delta_ci_low": 0.014,
+      "delta_ci_high": 0.1011
+    },
+    "snowy": {
+      "images": 186.0,
+      "a": 0.3144,
+      "a_ci_low": 0.2862,
+      "a_ci_high": 0.3883,
+      "b": 0.3212,
+      "b_ci_low": 0.2969,
+      "b_ci_high": 0.3943,
+      "delta": 0.0067,
+      "delta_ci_low": -0.0178,
+      "delta_ci_high": 0.0317
+    }
+  },
+  "calibration": {
+    "platt_a": 0.9285,
+    "platt_b": -1.4144,
+    "temperature_T": 1.053,
+    "val_half_b_ece_raw": 0.1422,
+    "val_half_b_ece_platt": 0.0049,
+    "test_ece_raw": 0.1371,
+    "test_ece_temperature": 0.1408,
+    "test_ece_platt": 0.0047,
+    "test_detections": 89202,
+    "min_score": 0.05,
+    "bins": 10,
+    "iou": 0.5,
+    "per_class_test": {
+      "car": {
+        "detections": 70361.0,
+        "ece_raw": 0.1393,
+        "ece_platt": 0.005
+      },
+      "truck": {
+        "detections": 4452.0,
+        "ece_raw": 0.1149,
+        "ece_platt": 0.0241
+      },
+      "bus": {
+        "detections": 1963.0,
+        "ece_raw": 0.1192,
+        "ece_platt": 0.0147
+      },
+      "person": {
+        "detections": 10576.0,
+        "ece_raw": 0.1381,
+        "ece_platt": 0.0129
+      },
+      "rider": {
+        "detections": 575.0,
+        "ece_raw": 0.0905,
+        "ece_platt": 0.0392
+      },
+      "bike": {
+        "detections": 833.0,
+        "ece_raw": 0.1403,
+        "ece_platt": 0.0238
+      },
+      "motor": {
+        "detections": 442.0,
+        "ece_raw": 0.1074,
+        "ece_platt": 0.0467
+      }
+    }
+  },
+  "platform": "Modal L4",
+  "git_sha": "1e069a82db10aa55898dbf7c0e436c1cc44d8a3b"
+}

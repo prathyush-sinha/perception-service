@@ -5,6 +5,7 @@ From the repo root on the laptop (setup: modal_app/README.md):
     modal run --detach modal_app/ablation.py                                # A1, seeds 42 + 43
     modal run --detach modal_app/ablation.py --experiment a1_size --seeds 42,43
     modal run --detach modal_app/ablation.py --experiment a1_size --seeds 42,43,44 --final-test  # B2
+    modal run --detach modal_app/ablation.py --tune-demo                    # Ray Tune demo, 8 trials
 
 Everything runs inside Modal, so the laptop can close once the run has started:
 
@@ -94,7 +95,8 @@ image = (
     .apt_install("rclone")
     .pip_install("torch>=2.4", "torchvision>=0.19", "lightning>=2.4", "hydra-core>=1.3",
                  "mlflow>=2.16", "psycopg[binary]>=3.1", "pycocotools>=2.0.7", "pandas>=2.0",
-                 "pyarrow>=14", "pyyaml>=6", "pillow>=10", "tqdm", "matplotlib")
+                 "pyarrow>=14", "pyyaml>=6", "pillow>=10", "tqdm", "matplotlib",
+                 "ray[tune]>=2.40")
     .env({"PYTHONPATH": f"{REPO}/src", "MLFLOW_DISABLE_AGENT_HINT": "1", "MPLBACKEND": "Agg"})
     .add_local_dir(LOCAL_REPO / "src", f"{REPO}/src",
                    ignore=["**/__pycache__", "**/*.egg-info"])
@@ -265,6 +267,55 @@ def test_report(experiment: str, git_sha: str) -> list[str]:
     return headline(report)
 
 
+@app.function(**COMMON, gpu=GPU, cpu=8, memory=32768, timeout=12 * 3600,
+              single_use_containers=True)
+def tune_demo(num_samples: int, git_sha: str) -> list[str]:
+    """Phase 3 step 6: Ray Tune demo sweep, trials one after another on one GPU.
+    Finished trials are skipped on a re-run (seeded search, same trial folders)."""
+    import json
+
+    _prepare_splits()
+    _prepare_images()
+    env = {**os.environ, "MLFLOW_TRACKING_URI": os.environ["NEON_MLFLOW_URL"],
+           "RAY_CHDIR_TO_TRIAL_DIR": "0"}
+    cmd = ["python", "-m", "perception.train.tune_demo", "--num-samples", str(num_samples),
+           "--cpus", "6"]
+    print("$", " ".join(cmd), flush=True)
+    try:
+        subprocess.run(cmd, check=True, env=env, cwd=REPO)
+    finally:
+        volume.commit()
+    out = Path(DRIVE) / "handoff/phase3/tune_demo"
+    summary = json.loads((out / "tune_demo_summary.json").read_text())
+    summary.update({"platform": f"Modal {GPU}", "git_sha": git_sha})
+    (out / "tune_demo_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    volume.commit()
+    b = summary["best"]
+    return [f"best: lr {b['lr']:.4g}, wd {b['weight_decay']:.2g}, val mAP {b['val_mAP']:.4f}",
+            f"default (lr 0.01, wd 1e-4): val mAP {summary['default_val_mAP']}",
+            f"best - default: {summary['best_minus_default']} ({summary['note']})"]
+
+
+@app.function(**COMMON, cpu=1, memory=2048, timeout=13 * 3600)
+def tune_pipeline(num_samples: int, git_sha: str) -> list[str]:
+    print("[1/3] Drive -> Volume (tune demo)", flush=True)
+    sync_in.remote("tune_demo", [])
+    print(f"[2/3] Ray Tune demo: {num_samples} trials, one at a time on {GPU}", flush=True)
+    lines = tune_demo.remote(num_samples, git_sha)
+    print("\n".join(lines), flush=True)
+    print("[3/3] Volume -> Drive", flush=True)
+    volume_out = ["runs/tune_demo_*/**", "handoff/phase3/tune_demo/**", "mlflow-artifacts/**"]
+    sync_paths.remote(volume_out)
+    print("Done. Handoff on Drive: handoff/phase3/tune_demo/", flush=True)
+    return lines
+
+
+@app.function(**COMMON, cpu=4, memory=8192, timeout=3 * 3600)
+def sync_paths(includes: list[str]) -> None:
+    volume.reload()
+    _rclone(DRIVE, os.environ["DRIVE_REMOTE"], includes)
+
+
 @app.function(**COMMON, cpu=4, memory=8192, timeout=3 * 3600)
 def sync_out(experiment: str, seeds: list[int], final_test: bool = False) -> None:
     volume.reload()
@@ -298,11 +349,8 @@ def pipeline(experiment: str, seeds: list[int], git_sha: str,
 
 
 @app.local_entrypoint()
-def main(experiment: str = "a1_size", seeds: str = "42,43", final_test: bool = False):
-    seed_list = [int(s) for s in seeds.split(",")]
-    if 42 not in seed_list:
-        raise SystemExit("seed 42 is required: the bootstrap pairs B1 seed 42 with this seed 42")
-
+def main(experiment: str = "a1_size", seeds: str = "42,43", final_test: bool = False,
+         tune_demo: bool = False, num_samples: int = 8):
     def git(*args: str) -> str:
         return subprocess.run(["git", *args], capture_output=True, text=True,
                               cwd=LOCAL_REPO).stdout.strip()
@@ -311,6 +359,15 @@ def main(experiment: str = "a1_size", seeds: str = "42,43", final_test: bool = F
     dirty = git("status", "--porcelain", "--", "src", "configs")
     if dirty:
         print("WARNING: uncommitted changes in src/ or configs/ are used for this run:\n" + dirty)
+    if tune_demo:
+        print(f"Starting the Ray Tune demo ({num_samples} trials) on {GPU} (git {sha[:8]}).")
+        print("With --detach you can close the laptop; follow the logs in the Modal dashboard.")
+        for line in tune_pipeline.remote(num_samples, sha):
+            print(line)
+        return
+    seed_list = [int(s) for s in seeds.split(",")]
+    if 42 not in seed_list:
+        raise SystemExit("seed 42 is required: the bootstrap pairs B1 seed 42 with this seed 42")
     if final_test:
         print(f"FINAL TEST: {experiment}_s42 is B2 and is scored on test (used once).")
     print(f"Starting {experiment} seeds {seed_list} on {GPU} (git {sha[:8]}).")

@@ -1,0 +1,33 @@
+{
+  "experiment": "tune_demo",
+  "note": "Trends only: 1 seed, 2 epochs, 960x540, 3,000 train / 1,000 val images; not comparable to the 6-epoch ablations",
+  "trials": 8,
+  "search": {
+    "lr": [
+      0.003,
+      0.03
+    ],
+    "weight_decay": [
+      1e-05,
+      0.001
+    ]
+  },
+  "default": {
+    "lr": 0.01,
+    "weight_decay": 0.0001
+  },
+  "best": {
+    "trial": "tune_demo_lr0.01_wd0.0001",
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "val_mAP": 0.2490061857915337
+  },
+  "default_val_mAP": 0.2490061857915337,
+  "best_minus_default": 0.0,
+  "val_mAP_range": [
+    0.22714103904558158,
+    0.2490061857915337
+  ],
+  "platform": "Modal L4",
+  "git_sha": "1e069a82db10aa55898dbf7c0e436c1cc44d8a3b"
+}
