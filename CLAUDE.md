@@ -40,7 +40,8 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 3 step 5 (B2) done 2026-12-12: B2 = A1 recipe (`a1_size_s42`); test mAP 0.355 [0.341, 0.373], Δ vs B1 +0.018 [0.010, 0.027]; Platt a=0.929, b=−1.414 (test ECE 0.005); `reports/phase3_summary.md`, `reports/b2_test_report.json`. Step 6 (Ray Tune demo) done 2026-12-12: defaults (lr 0.01, wd 1e-4) best of 8 trials; recipe unchanged. **Phase 3 DONE.**
 - Phase 4 (depth head, Colab only) agreed 2026-12-12.
 - Phase 4 step 1 done 2026-12-12: teacher check (`notebooks/13_depth_teacher.ipynb`); Large passes (pinhole rank corr 0.82, car median 51 m, 15% at 80 m cap); Small fails at night (δ<1.25 0.45); Large 179 ms/img on T4; `reports/teacher_check_summary.json`. 
-- Phase 4 step 2 done 2026-12-12: pseudo-labels (`notebooks/14_depth_labels.ipynb`), 24 shards, 23,053 images, Drive `data/depth/large_320x180/`; `reports/depth_labels_summary.json`. Next: step 3 depth head (`src/perception/models/depth_head.py`, `src/perception/depth/store.py`, `configs/experiment/d1_smoke.yaml` / `d1_depth.yaml`, smoke run `notebooks/15_depth_smoke.ipynb`).
+- Phase 4 step 2 done 2026-12-12: pseudo-labels (`notebooks/14_depth_labels.ipynb`), 24 shards, 23,053 images, Drive `data/depth/large_320x180/`; `reports/depth_labels_summary.json`. 
+- Phase 4 step 3 done 2026-12-12: depth head (`src/perception/models/depth_head.py`, `src/perception/depth/store.py`, `configs/experiment/d1_smoke.yaml` / `d1_depth.yaml`); smoke run `notebooks/15_depth_smoke.ipynb` passed 7/7, loss weight 1.0, head +9 ms. Next: step 4 D1 (`notebooks/16_d1_depth.ipynb`, seeds 42/43 in 2 Colab sessions).
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -72,7 +73,7 @@ Every ablation follows `experiments/protocol.md` (2 seeds, val only, 2 × std ba
 Long steps save partial results to Drive and skip finished work on a re-run; parallel option by default.
 1. (done) Teacher check: Depth Anything V2 metric outdoor Small and Large on ~200 val images; distances plausible, speed
 2. (done) Pseudo-labels: Large on all 23,053 images, 320×180 fp16 maps in shards of 1,000 on Drive (resumable, can split over 2 sessions)
-3. Depth head code: dense head on the FPN, depth loss, per-box distance (median in box); tests + smoke run
+3. (done) Depth head code: dense head on the FPN, depth loss, per-box distance (median in box); tests + smoke run
 4. D1 joint training: B2 recipe + depth loss, seeds 42 and 43 in parallel, compared to B2 under the protocol
 5. Depth eval: agreement with the teacher on val (by class, distance band, day/night); joint vs detector + Small (accuracy, p50/p95 latency)
 6. Test used once, `reports/phase4_summary.md`, DECISIONS rows

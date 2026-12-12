@@ -87,3 +87,30 @@ def test_summarize_refuses_unfinished(fake_drive):
     drive, splits, man, repo_results = fake_drive
     with pytest.raises(RuntimeError, match="a1_size_s44"):
         summarize_ablation(drive, "a1_size", "x", [42, 44], splits, man, repo_results=repo_results)
+
+
+def test_summarize_vs_b2_baseline(fake_drive):
+    """Phase 4: D1 (depth head) is compared to B2 = the three a1_size runs."""
+    from perception.eval.ablation_summary import B2
+    from perception.eval.coco import load_eval_boxes as _gt
+
+    drive, splits, man, repo_results = fake_drive
+    for run, v in {"a1_size_s44": 0.358, "d1_depth_s42": 0.359, "d1_depth_s43": 0.361}.items():
+        d = drive / "runs" / run
+        d.mkdir(parents=True, exist_ok=True)
+        _slices(v).to_csv(d / "slices_val.csv")
+    val = pd.read_parquet(splits).query("split == 'val'")["image_name"].tolist()
+    save_predictions(_preds(_gt(man, val), 0.6, 2), drive / "runs/d1_depth_s42/preds_val.parquet")
+    assert missing_runs(drive, "d1_depth", [42, 43], B2) == []
+    report, summary = summarize_ablation(drive, "d1_depth", "depth_head", [42, 43], splits, man,
+                                         client=None, repo_results=repo_results, n_boot=20,
+                                         n_jobs=1, progress=False, baseline=B2)
+    assert (drive / "runs/d1_depth_s42/ci_vs_b2_val.csv").exists()
+    assert (drive / "handoff/phase4/d1_depth/d1_depth_report.csv").exists()
+    assert "b2_mean" in report.columns and "b1_mean" not in report.columns
+    assert report.loc["val_mAP", "b2_mean"] == pytest.approx((0.36 + 0.362 + 0.358) / 3)
+    assert report.loc["val_mAP", "delta_mean"] == pytest.approx(0.36 - 0.36)
+    assert report.loc["val_mAP", "target"]
+    assert summary["baseline"] == "b2" and summary["bootstrap"]["pair"] == "a1_size_s42 vs d1_depth_s42"
+    res = pd.read_csv(drive / "experiments/results.csv")
+    assert set(res.loc[res["run"].str.startswith("a1_size"), "change"]) == {"input_1280x720"}

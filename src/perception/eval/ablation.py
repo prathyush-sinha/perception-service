@@ -61,21 +61,23 @@ def verdict(delta_mean: float, bar: float, ci_low: float, ci_high: float) -> str
 
 
 def ablation_report(results: pd.DataFrame, change: str, ci: pd.DataFrame,
-                    metrics: list[str]) -> pd.DataFrame:
-    """One row per metric for `change` vs B1.
+                    metrics: list[str], baseline: str = BASELINE,
+                    base_label: str = "b1") -> pd.DataFrame:
+    """One row per metric for `change` vs the baseline (default B1, `change` "none").
 
-    `ci` is paired_bootstrap(..., dets_a=B1 seed 42, dets_b=change seed 42) indexed by metric key
-    (e.g. "mAP", "AP50_rider"). bar = 2 × B1 seed std.
+    `ci` is paired_bootstrap(..., dets_a=baseline seed 42, dets_b=change seed 42) indexed by
+    metric key (e.g. "mAP", "AP50_rider"). bar = 2 × baseline seed std. Phase 4 (D1) uses
+    baseline="input_1280x720" (B2 = the a1_size runs), base_label="b2".
     """
     s = seed_summary(results, metrics)
     rows = {}
     for m in metrics:
-        base, ch = s.loc[(BASELINE, m)], s.loc[(change, m)]
+        base, ch = s.loc[(baseline, m)], s.loc[(change, m)]
         bar = 2 * base["std"]
         delta = ch["mean"] - base["mean"]
         c = ci.loc[METRIC_KEYS[m]]
         rows[m] = {
-            "b1_mean": base["mean"], "b1_std": base["std"], "bar": bar,
+            f"{base_label}_mean": base["mean"], f"{base_label}_std": base["std"], "bar": bar,
             "mean": ch["mean"], "std": ch["std"], "seeds": int(ch["n"]), "delta_mean": delta,
             "delta_s42": c["delta"], "ci_low": c["delta_ci_low"], "ci_high": c["delta_ci_high"],
             "verdict": verdict(delta, bar, c["delta_ci_low"], c["delta_ci_high"]),
