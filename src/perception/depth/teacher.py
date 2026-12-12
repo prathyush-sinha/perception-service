@@ -53,8 +53,10 @@ def predict_depth(model, processor, images: Sequence, out_hw: tuple[int, int]) -
     inputs = processor(images=list(images), return_tensors="pt")
     pv = inputs["pixel_values"].to(device=model.device, dtype=model.dtype)
     pred = model(pixel_values=pv).predicted_depth            # [B, h, w]
+    # antialias when shrinking (e.g. to 320x180 labels) so thin objects are averaged, not skipped
+    shrink = out_hw[0] < pred.shape[-2] or out_hw[1] < pred.shape[-1]
     pred = F.interpolate(pred.unsqueeze(1).float(), size=tuple(out_hw), mode="bilinear",
-                         align_corners=False)[:, 0]
+                         align_corners=False, antialias=shrink)[:, 0]
     return pred.clamp_(min=0).cpu().numpy()
 
 

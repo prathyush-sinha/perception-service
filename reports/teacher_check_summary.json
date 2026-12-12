@@ -1,0 +1,148 @@
+{
+ "images": 200,
+ "night_images": 50,
+ "boxes": 2500,
+ "seed": 0,
+ "gpu": "Tesla T4",
+ "per_class_large": {
+  "car": {
+   "boxes": 2058,
+   "median_m": 50.67300033569336,
+   "p90_m": 77.779,
+   "share_at_cap": 0.153
+  },
+  "truck": {
+   "boxes": 125,
+   "median_m": 47.861000061035156,
+   "p90_m": 73.342,
+   "share_at_cap": 0.072
+  },
+  "bus": {
+   "boxes": 23,
+   "median_m": 45.316001892089844,
+   "p90_m": 70.262,
+   "share_at_cap": 0.043
+  },
+  "person": {
+   "boxes": 250,
+   "median_m": 37.525001525878906,
+   "p90_m": 61.68,
+   "share_at_cap": 0.02
+  },
+  "rider": {
+   "boxes": 16,
+   "median_m": 43.44900131225586,
+   "p90_m": 58.948,
+   "share_at_cap": 0.0
+  },
+  "bike": {
+   "boxes": 22,
+   "median_m": 37.222999572753906,
+   "p90_m": 52.557,
+   "share_at_cap": 0.0
+  },
+  "motor": {
+   "boxes": 6,
+   "median_m": 45.91899871826172,
+   "p90_m": 57.632,
+   "share_at_cap": 0.0
+  }
+ },
+ "pinhole_check": [
+  {
+   "teacher": "small",
+   "category": "car",
+   "boxes": 1473,
+   "spearman_dist_vs_inv_h": 0.737,
+   "implied_focal_px_median": 1222.183,
+   "implied_focal_iqr_ratio": 0.482
+  },
+  {
+   "teacher": "small",
+   "category": "person",
+   "boxes": 231,
+   "spearman_dist_vs_inv_h": 0.73,
+   "implied_focal_px_median": 1255.757,
+   "implied_focal_iqr_ratio": 0.499
+  },
+  {
+   "teacher": "large",
+   "category": "car",
+   "boxes": 1405,
+   "spearman_dist_vs_inv_h": 0.824,
+   "implied_focal_px_median": 1352.17,
+   "implied_focal_iqr_ratio": 0.4
+  },
+  {
+   "teacher": "large",
+   "category": "person",
+   "boxes": 229,
+   "spearman_dist_vs_inv_h": 0.805,
+   "implied_focal_px_median": 1360.708,
+   "implied_focal_iqr_ratio": 0.459
+  }
+ ],
+ "small_vs_large": {
+  "all": {
+   "n": 2500,
+   "abs_rel": 0.14218875454406835,
+   "mae_m": 7.042119024848938,
+   "delta_1.25": 0.7892
+  },
+  "0-10 m": {
+   "n": 71,
+   "abs_rel": 0.0924834067279526,
+   "mae_m": 0.6256430787099919,
+   "delta_1.25": 0.9014084507042254
+  },
+  "10-20 m": {
+   "n": 199,
+   "abs_rel": 0.09331630245790852,
+   "mae_m": 1.4902105475190897,
+   "delta_1.25": 0.8944723618090452
+  },
+  "20-40 m": {
+   "n": 682,
+   "abs_rel": 0.15218785005673033,
+   "mae_m": 4.698501984045302,
+   "delta_1.25": 0.782991202346041
+  },
+  "40-60 m": {
+   "n": 686,
+   "abs_rel": 0.14512918572155423,
+   "mae_m": 7.241510624788245,
+   "delta_1.25": 0.7857142857142857
+  },
+  "60+ m": {
+   "n": 862,
+   "abs_rel": 0.14731425191378905,
+   "mae_m": 10.547877451106734,
+   "delta_1.25": 0.7633410672853829
+  },
+  "night=False": {
+   "n": 1971,
+   "abs_rel": 0.10417566127139785,
+   "mae_m": 4.890908148856044,
+   "delta_1.25": 0.8797564687975646
+  },
+  "night=True": {
+   "n": 529,
+   "abs_rel": 0.283821659724472,
+   "mae_m": 15.057311154493538,
+   "delta_1.25": 0.45179584120982985
+  }
+ },
+ "speed_ms": {
+  "small": {
+   "batch8_ms_per_img": 50.6,
+   "batch1_p50_ms": 38.6,
+   "batch1_p95_ms": 40.4
+  },
+  "large": {
+   "batch8_ms_per_img": 178.6,
+   "batch1_p50_ms": 172.1,
+   "batch1_p95_ms": 175.8
+  }
+ },
+ "step2_large_gpu_hours_est": 1.15
+}
