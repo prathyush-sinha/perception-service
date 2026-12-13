@@ -45,6 +45,7 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 4 step 4 done 2026-12-13: D1 (`notebooks/16_d1_depth.ipynb`) vs B2: val mAP 0.3604 vs 0.3579, no clear effect (passes); depth vs teacher AbsRel 0.10, δ<1.25 0.90. 
 - Phase 4 step 5 done 2026-12-13: depth eval (`notebooks/17_depth_eval.ipynb`); vs Large on val GT boxes D1 δ<1.25 0.942 vs Small 0.749 (night 0.940 vs 0.491); weak 0–10 m; T4 p50 D1 73 ms vs detector + Small 97 ms. B2 checkpoints were deleted; D1 s42 is the model to keep. 
 - Phase 4 step 6 done 2026-12-13: test once (`notebooks/18_d1_test.ipynb` + `scripts/d1_test_local.py` for the bootstrap on the 16-core laptop): D1 mAP 0.3587 vs B2 0.3554 (no clear effect); Platt a=0.951, b=−1.474 (test ECE 0.005); depth vs Large δ<1.25 0.945 (Small 0.751). **Phase 4 DONE** (`reports/phase4_summary.md`). Model to serve = D1 s42 + Platt. Next: plan the next phase (plan doc week 6: ByteTrack, ONNX, FP16/INT8).
+- Phase 5 (tracking + ONNX, plan doc week 6) agreed 2026-12-13. Tracking labels (BDD MOT 2020 `box_track_20`) not available from the portal; ONNX steps 5–6 go first.
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -80,3 +81,13 @@ Long steps save partial results to Drive and skip finished work on a re-run; par
 4. (done) D1 joint training: B2 recipe + depth loss, seeds 42 and 43 in parallel, compared to B2 under the protocol
 5. (done) Depth eval: agreement with the teacher on val (by class, distance band, day/night); joint vs detector + Small (accuracy, p50/p95 latency)
 6. (done) Test used once, `reports/phase4_summary.md`, DECISIONS rows
+
+## Phase 5 plan (tracking + ONNX, plan doc week 6)
+GPU steps: Colab T4 (inference only). CPU-heavy steps: laptop script, 16 cores. Modal only as a fallback. Long steps save to Drive and skip finished work.
+1. MOT val data (blocked: labels): frames zip on Drive, checks, video leak check vs our train split, split 50 tune / 150 report videos
+2. Detection cache: D1 + Platt on all frames (score ≥ 0.05, with distances), one parquet per video on Drive, 2 sessions (even / odd videos)
+3. ByteTrack (own small per-class version) + TrackEval wrapper + tests
+4. Tune on 50 videos, report once on 150: HOTA, MOTA, IDF1 (overall, per class, day/night) vs an IoU-only tracker (laptop)
+5. ONNX export (detections + depth map, 1280×720) + parity check vs PyTorch on 200 val images (Colab T4)
+6. Builds: PyTorch fp32 / fp16, ORT CUDA fp32, ORT-TensorRT fp16, ORT-TensorRT INT8 (calibrated on 500 train images): val mAP, depth δ1, p50/p95 latency (T4); laptop CPU column ORT fp32 vs INT8
+7. End-to-end FPS (model + tracker), `reports/phase5_summary.md`, DECISIONS rows
