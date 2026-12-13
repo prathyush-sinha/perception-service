@@ -76,3 +76,24 @@ def test_missing_b1_test_preds(drive):
     (tmp_path / "runs/b1/preds_test.parquet").unlink()
     with pytest.raises(FileNotFoundError):
         final_test_report(tmp_path, "a1_size_s42", splits, man, n_boot=5, n_jobs=1)
+
+
+def test_final_test_report_d1_vs_b2(drive):
+    """Phase 4: D1 vs B2 on test, own report name and handoff, no slice bootstraps."""
+    tmp_path, splits, man = drive
+    d = tmp_path / "runs/d1_depth_s42"
+    d.mkdir(parents=True)
+    for f in ["preds_test.parquet", "preds_val.parquet", "slices_val.csv"]:
+        (d / f).write_bytes((tmp_path / f"runs/a1_size_s42/{f}").read_bytes())
+    rep = final_test_report(tmp_path, "d1_depth_s42", splits, man, base_run="a1_size_s42",
+                            n_boot=5, n_jobs=1, progress=False, name="d1",
+                            handoff="handoff/phase4/d1", slices=False)
+    out = d / "test"
+    assert (out / "ci_vs_a1_size_s42_test.csv").exists()
+    assert not (out / "ci_slices_vs_a1_size_s42_test.csv").exists()
+    assert (out / "d1_test_report.json").exists()
+    assert (tmp_path / "handoff/phase4/d1/d1_test_report.json").exists()
+    assert (tmp_path / "handoff/phase4/d1/figures/d1_test_reliability.png").exists()
+    assert rep["test_slices_mAP_ci"] == {} and rep["base_run"] == "a1_size_s42"
+    assert rep["test_overall_ci"]["mAP"]["delta"] == pytest.approx(0.0)   # same preds
+    assert headline(rep, "B2", "D1")[0].startswith("test mAP: B2 ")

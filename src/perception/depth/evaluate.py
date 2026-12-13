@@ -81,3 +81,26 @@ def pipeline_latency(pipelines: dict[str, Callable[[], object]], n: int = 30,
     t = pd.DataFrame(rows).T
     t["fps_p50"] = 1000.0 / t["p50_ms"]
     return t
+
+
+def make_maps(out_dir, names: list[str], images_dir, load_predict: Callable[[], tuple],
+              local_path, model_id: str, shard_size: int = 500, batch_size: int = 8,
+              num_workers: int = 2):
+    """Depth maps of one model for `names`, as resumable shards in `out_dir` (Drive), then
+    joined into a local store. `load_predict()` -> (predict(list_of_PIL), cleanup()); it is
+    only called if some shards are missing. Returns a DepthStore."""
+    from perception.depth.pseudo_labels import (LABEL_HW, run_shards, shard_names, shards_todo,
+                                                write_meta)
+    from perception.depth.store import DepthStore, build_local_store
+
+    shards = shard_names(names, shard_size)
+    write_meta(out_dir, {"model": model_id, "label_hw": list(LABEL_HW), "dtype": "float16",
+                         "units": "metres", "shard_size": shard_size, "images": len(names),
+                         "image_list": "split names (sorted)"})
+    todo = shards_todo(out_dir, shards)
+    if todo:
+        predict, cleanup = load_predict()
+        run_shards(predict, images_dir, out_dir, shards, todo, batch_size=batch_size,
+                   num_workers=num_workers)
+        cleanup()
+    return DepthStore(build_local_store(out_dir, local_path))

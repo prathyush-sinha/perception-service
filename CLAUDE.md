@@ -42,7 +42,8 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 4 step 1 done 2026-12-12: teacher check (`notebooks/13_depth_teacher.ipynb`); Large passes (pinhole rank corr 0.82, car median 51 m, 15% at 80 m cap); Small fails at night (δ<1.25 0.45); Large 179 ms/img on T4; `reports/teacher_check_summary.json`. 
 - Phase 4 step 2 done 2026-12-12: pseudo-labels (`notebooks/14_depth_labels.ipynb`), 24 shards, 23,053 images, Drive `data/depth/large_320x180/`; `reports/depth_labels_summary.json`. 
 - Phase 4 step 3 done 2026-12-12: depth head (`src/perception/models/depth_head.py`, `src/perception/depth/store.py`, `configs/experiment/d1_smoke.yaml` / `d1_depth.yaml`); smoke run `notebooks/15_depth_smoke.ipynb` passed 7/7, loss weight 1.0, head +9 ms. 
-- Phase 4 step 4 done 2026-12-13: D1 (`notebooks/16_d1_depth.ipynb`) vs B2: val mAP 0.3604 vs 0.3579, no clear effect (passes); depth vs teacher AbsRel 0.10, δ<1.25 0.90. Next: step 5 depth eval (`notebooks/17_depth_eval.ipynb`).
+- Phase 4 step 4 done 2026-12-13: D1 (`notebooks/16_d1_depth.ipynb`) vs B2: val mAP 0.3604 vs 0.3579, no clear effect (passes); depth vs teacher AbsRel 0.10, δ<1.25 0.90. 
+- Phase 4 step 5 done 2026-12-13: depth eval (`notebooks/17_depth_eval.ipynb`); vs Large on val GT boxes D1 δ<1.25 0.942 vs Small 0.749 (night 0.940 vs 0.491); weak 0–10 m; T4 p50 D1 73 ms vs detector + Small 97 ms. B2 checkpoints were deleted; D1 s42 is the model to keep. Next: step 6 test once + `reports/phase4_summary.md`.
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -76,5 +77,5 @@ Long steps save partial results to Drive and skip finished work on a re-run; par
 2. (done) Pseudo-labels: Large on all 23,053 images, 320×180 fp16 maps in shards of 1,000 on Drive (resumable, can split over 2 sessions)
 3. (done) Depth head code: dense head on the FPN, depth loss, per-box distance (median in box); tests + smoke run
 4. (done) D1 joint training: B2 recipe + depth loss, seeds 42 and 43 in parallel, compared to B2 under the protocol
-5. Depth eval: agreement with the teacher on val (by class, distance band, day/night); joint vs detector + Small (accuracy, p50/p95 latency)
+5. (done) Depth eval: agreement with the teacher on val (by class, distance band, day/night); joint vs detector + Small (accuracy, p50/p95 latency)
 6. Test used once, `reports/phase4_summary.md`, DECISIONS rows

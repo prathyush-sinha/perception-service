@@ -1,0 +1,219 @@
+{
+ "gpu": "Tesla T4",
+ "reference": "teacher Large (320x180 pseudo-labels)",
+ "boxes": 30805,
+ "box_rule": "median depth of the central half of each ground-truth box",
+ "models": {
+  "d1": "/content/drive/MyDrive/perception-service/runs/d1_depth_s42/ckpts/best.ckpt",
+  "small": "depth-anything/Depth-Anything-V2-Metric-Outdoor-Small-hf",
+  "b2_detector_for_speed": "D1 s42 without its depth head (same architecture as B2)"
+ },
+ "per_box": {
+  "d1": {
+   "all:all": {
+    "n": 30805.0,
+    "abs_rel": 0.0833,
+    "mae_m": 3.6054,
+    "delta_1.25": 0.9421
+   },
+   "class:person": {
+    "n": 3214.0,
+    "abs_rel": 0.0923,
+    "mae_m": 3.5061,
+    "delta_1.25": 0.9378
+   },
+   "class:car": {
+    "n": 25597.0,
+    "abs_rel": 0.0815,
+    "mae_m": 3.6166,
+    "delta_1.25": 0.9434
+   },
+   "class:bus": {
+    "n": 400.0,
+    "abs_rel": 0.0982,
+    "mae_m": 3.9693,
+    "delta_1.25": 0.92
+   },
+   "class:truck": {
+    "n": 1125.0,
+    "abs_rel": 0.0929,
+    "mae_m": 3.7284,
+    "delta_1.25": 0.928
+   },
+   "class:bike": {
+    "n": 209.0,
+    "abs_rel": 0.0821,
+    "mae_m": 2.5509,
+    "delta_1.25": 0.9617
+   },
+   "class:rider": {
+    "n": 151.0,
+    "abs_rel": 0.0988,
+    "mae_m": 3.9692,
+    "delta_1.25": 0.9338
+   },
+   "class:motor": {
+    "n": 109.0,
+    "abs_rel": 0.078,
+    "mae_m": 2.8178,
+    "delta_1.25": 0.9541
+   },
+   "band:40-60 m": {
+    "n": 8423.0,
+    "abs_rel": 0.0904,
+    "mae_m": 4.4633,
+    "delta_1.25": 0.9326
+   },
+   "band:60+ m": {
+    "n": 10396.0,
+    "abs_rel": 0.0602,
+    "mae_m": 4.2674,
+    "delta_1.25": 0.9712
+   },
+   "band:20-40 m": {
+    "n": 8432.0,
+    "abs_rel": 0.094,
+    "mae_m": 2.8663,
+    "delta_1.25": 0.923
+   },
+   "band:10-20 m": {
+    "n": 2684.0,
+    "abs_rel": 0.0988,
+    "mae_m": 1.4972,
+    "delta_1.25": 0.924
+   },
+   "band:0-10 m": {
+    "n": 870.0,
+    "abs_rel": 0.1401,
+    "mae_m": 1.0569,
+    "delta_1.25": 0.9264
+   },
+   "time:day/dawn/dusk": {
+    "n": 20541.0,
+    "abs_rel": 0.0821,
+    "mae_m": 3.5537,
+    "delta_1.25": 0.9429
+   },
+   "time:night": {
+    "n": 10264.0,
+    "abs_rel": 0.0857,
+    "mae_m": 3.7089,
+    "delta_1.25": 0.9404
+   }
+  },
+  "small": {
+   "all:all": {
+    "n": 30805.0,
+    "abs_rel": 0.1595,
+    "mae_m": 7.8905,
+    "delta_1.25": 0.7488
+   },
+   "class:person": {
+    "n": 3214.0,
+    "abs_rel": 0.116,
+    "mae_m": 4.5983,
+    "delta_1.25": 0.8419
+   },
+   "class:car": {
+    "n": 25597.0,
+    "abs_rel": 0.1669,
+    "mae_m": 8.4723,
+    "delta_1.25": 0.7326
+   },
+   "class:bus": {
+    "n": 400.0,
+    "abs_rel": 0.1483,
+    "mae_m": 6.5341,
+    "delta_1.25": 0.7625
+   },
+   "class:truck": {
+    "n": 1125.0,
+    "abs_rel": 0.1388,
+    "mae_m": 6.0319,
+    "delta_1.25": 0.7991
+   },
+   "class:bike": {
+    "n": 209.0,
+    "abs_rel": 0.098,
+    "mae_m": 3.127,
+    "delta_1.25": 0.9091
+   },
+   "class:rider": {
+    "n": 151.0,
+    "abs_rel": 0.1354,
+    "mae_m": 5.6361,
+    "delta_1.25": 0.8013
+   },
+   "class:motor": {
+    "n": 109.0,
+    "abs_rel": 0.121,
+    "mae_m": 4.7479,
+    "delta_1.25": 0.8532
+   },
+   "band:40-60 m": {
+    "n": 8423.0,
+    "abs_rel": 0.1716,
+    "mae_m": 8.558,
+    "delta_1.25": 0.7144
+   },
+   "band:60+ m": {
+    "n": 10396.0,
+    "abs_rel": 0.1694,
+    "mae_m": 12.059,
+    "delta_1.25": 0.7251
+   },
+   "band:20-40 m": {
+    "n": 8432.0,
+    "abs_rel": 0.1542,
+    "mae_m": 4.7289,
+    "delta_1.25": 0.7719
+   },
+   "band:10-20 m": {
+    "n": 2684.0,
+    "abs_rel": 0.1226,
+    "mae_m": 1.9057,
+    "delta_1.25": 0.8282
+   },
+   "band:0-10 m": {
+    "n": 870.0,
+    "abs_rel": 0.0899,
+    "mae_m": 0.7207,
+    "delta_1.25": 0.8954
+   },
+   "time:day/dawn/dusk": {
+    "n": 20541.0,
+    "abs_rel": 0.1019,
+    "mae_m": 4.9091,
+    "delta_1.25": 0.8777
+   },
+   "time:night": {
+    "n": 10264.0,
+    "abs_rel": 0.2747,
+    "mae_m": 13.8571,
+    "delta_1.25": 0.4907
+   }
+  }
+ },
+ "speed_ms": {
+  "B2 detector only": {
+   "p50_ms": 61.9,
+   "p95_ms": 65.1,
+   "fps_p50": 16.2
+  },
+  "D1 (detector + depth head)": {
+   "p50_ms": 72.6,
+   "p95_ms": 74.3,
+   "fps_p50": 13.8
+  },
+  "B2 + Small (separate)": {
+   "p50_ms": 97.5,
+   "p95_ms": 99.7,
+   "fps_p50": 10.3
+  },
+  "B2 + Large (separate)": {
+   "p50_ms": 233.5,
+   "p95_ms": 236.3,
+   "fps_p50": 4.3
+  }
+ }
+}

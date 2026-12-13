@@ -54,3 +54,26 @@ def test_d1_predict_fn_cpu():
 def test_pipeline_latency():
     t = pipeline_latency({"a": lambda: None, "b": lambda: sum(range(1000))}, n=5, warmup=1)
     assert list(t.index) == ["a", "b"] and (t["fps_p50"] > 0).all()
+
+
+def test_make_maps_resumable(tmp_path):
+    from perception.depth.evaluate import make_maps
+    from perception.depth.pseudo_labels import LABEL_HW
+
+    imgs = tmp_path / "imgs"
+    imgs.mkdir()
+    names = [f"n{i}" for i in range(5)]
+    for n in names:
+        Image.new("RGB", (64, 36)).save(imgs / f"{n}.jpg")
+    calls = []
+
+    def loader():
+        calls.append(1)
+        return (lambda ims: np.full((len(ims), *LABEL_HW), 7.0, np.float32)), (lambda: None)
+
+    s = make_maps(tmp_path / "out", names, imgs, loader, tmp_path / "local/s.npy", "fake",
+                  shard_size=2, num_workers=0)
+    assert s.get("n4")[0, 0] == 7.0 and len(calls) == 1
+    make_maps(tmp_path / "out", names, imgs, loader, tmp_path / "local/s.npy", "fake",
+              shard_size=2, num_workers=0)
+    assert len(calls) == 1                         # second call: nothing to make

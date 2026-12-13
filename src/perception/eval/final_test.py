@@ -12,6 +12,10 @@ launcher (`modal_app/ablation.py --final-test`) and a notebook write the same fi
 Needs runs/b1/preds_test.parquet (Phase 2) and runs/<run>/preds_test.parquet +
 preds_val.parquet. Test predictions are made by `perception.eval.run_eval ... eval_set=test
 +allow_test=true` before this; every step here is cached, so a re-run never predicts again.
+
+Phase 4 step 6 reuses it for D1: `final_test_report(..., run="d1_depth_s42",
+base_run="a1_size_s42", name="d1", handoff="handoff/phase4/d1", slices=False)` writes
+`d1_test_report.json` and `figures/d1_test_reliability.png` (B2 vs D1 on test).
 """
 
 from __future__ import annotations
@@ -77,9 +81,11 @@ def calibration_report(gt_val, p_val, val_names, gt_test, p_test, test_names, fi
 
 def final_test_report(drive: str | Path, run: str, splits_path: str | Path,
                       manifest: str | Path, base_run: str = "b1", n_boot: int = N_BOOT,
-                      n_jobs: int = -1, progress: bool = True, extra: dict | None = None) -> dict:
+                      n_jobs: int = -1, progress: bool = True, extra: dict | None = None,
+                      name: str = "b2", handoff: str = HANDOFF, slices: bool = True) -> dict:
     """Test metrics of `run` vs `base_run` (paired bootstrap), slices, calibration; writes
-    the files listed in the module docstring and returns the report dict."""
+    the files listed in the module docstring and returns the report dict. `name` names the
+    report files; `slices=False` skips the per-slice bootstraps (the slow part)."""
     from perception.data.dataset import load_split_names
     from perception.eval.coco import load_eval_boxes
     from perception.eval.metrics import paired_bootstrap
@@ -110,7 +116,9 @@ def final_test_report(drive: str | Path, run: str, splits_path: str | Path,
         ci.to_csv(ci_path)
 
     sl_path = out / f"ci_slices_vs_{base_run}_test.csv"
-    if sl_path.exists():
+    if not slices:
+        ci_sl = pd.DataFrame()
+    elif sl_path.exists():
         ci_sl = pd.read_csv(sl_path, index_col=0)
     else:
         sets = {"occluded": (test_names, ~gt["occluded"])}
@@ -126,7 +134,7 @@ def final_test_report(drive: str | Path, run: str, splits_path: str | Path,
     val_names = load_split_names(splits_path, "val")
     cal, per_class, fig = calibration_report(
         load_eval_boxes(manifest, val_names), load_predictions(run_dir / "preds_val.parquet"),
-        val_names, gt, p_new, test_names, f"B2 ({run}) reliability on test")
+        val_names, gt, p_new, test_names, f"{name.upper()} ({run}) reliability on test")
     fig.savefig(out / "reliability_test.png", dpi=150)
 
     val_row = pd.read_csv(run_dir / "slices_val.csv", index_col=0).loc["all"]
@@ -143,21 +151,21 @@ def final_test_report(drive: str | Path, run: str, splits_path: str | Path,
                                            for c, d in per_class.items()}},
         **(extra or {}),
     }
-    (out / "b2_test_report.json").write_text(json.dumps(report, indent=2) + "\n")
-    handoff = drive / HANDOFF
-    (handoff / "figures").mkdir(parents=True, exist_ok=True)
-    shutil.copy(out / "b2_test_report.json", handoff / "b2_test_report.json")
-    shutil.copy(out / "reliability_test.png", handoff / "figures/b2_test_reliability.png")
+    (out / f"{name}_test_report.json").write_text(json.dumps(report, indent=2) + "\n")
+    hand = drive / handoff
+    (hand / "figures").mkdir(parents=True, exist_ok=True)
+    shutil.copy(out / f"{name}_test_report.json", hand / f"{name}_test_report.json")
+    shutil.copy(out / "reliability_test.png", hand / f"figures/{name}_test_reliability.png")
     return report
 
 
-def headline(report: dict) -> list[str]:
-    """Short lines for the log: B2 vs B1 on test, and calibration."""
+def headline(report: dict, base: str = "B1", new: str = "B2") -> list[str]:
+    """Short lines for the log: `new` vs `base` on test, and calibration."""
     o, c = report["test_overall_ci"], report["calibration"]
     lines = []
     for k in ["mAP", "mAP_small", "mAP75"]:
         r = o[k]
-        lines.append(f"test {k}: B1 {r['a']:.4f} -> B2 {r['b']:.4f} [{r['b_ci_low']:.4f}, "
+        lines.append(f"test {k}: {base} {r['a']:.4f} -> {new} {r['b']:.4f} [{r['b_ci_low']:.4f}, "
                      f"{r['b_ci_high']:.4f}]; Δ {r['delta']:+.4f} "
                      f"[{r['delta_ci_low']:+.4f}, {r['delta_ci_high']:+.4f}]")
     lines.append(f"test ECE: raw {c['test_ece_raw']:.4f} -> Platt {c['test_ece_platt']:.4f} "
