@@ -1,0 +1,187 @@
+{
+  "experiment": "d1_depth",
+  "change": "depth_head",
+  "seeds": [
+    42,
+    43
+  ],
+  "targets": [],
+  "baseline": "b2",
+  "bootstrap": {
+    "n": 200,
+    "seed": 42,
+    "min_score": 0.0,
+    "pair": "a1_size_s42 vs d1_depth_s42"
+  },
+  "train_hours": {
+    "d1_depth_s42": 1.53,
+    "d1_depth_s43": 1.52
+  },
+  "platform": "colab",
+  "depth_val_last_epoch": {
+    "d1_depth_s42": {
+      "val_depth_abs_rel": 0.1019,
+      "val_depth_delta1": 0.8979
+    },
+    "d1_depth_s43": {
+      "val_depth_abs_rel": 0.1029,
+      "val_depth_delta1": 0.898
+    }
+  },
+  "report": {
+    "val_mAP": {
+      "target": true,
+      "b2_mean": 0.3579,
+      "b2_std": 0.0025,
+      "bar": 0.0051,
+      "mean": 0.3604,
+      "std": 0.0051,
+      "seeds": 2.0,
+      "delta_mean": 0.0025,
+      "delta_s42": -0.0025,
+      "ci_low": -0.0114,
+      "ci_high": 0.0047,
+      "verdict": "no clear effect"
+    },
+    "val_mAP50": {
+      "target": false,
+      "b2_mean": 0.6246,
+      "b2_std": 0.0059,
+      "bar": 0.0118,
+      "mean": 0.6298,
+      "std": 0.005,
+      "seeds": 2.0,
+      "delta_mean": 0.0053,
+      "delta_s42": 0.0045,
+      "ci_low": -0.004,
+      "ci_high": 0.0169,
+      "verdict": "no clear effect"
+    },
+    "val_mAP75": {
+      "target": false,
+      "b2_mean": 0.3482,
+      "b2_std": 0.0047,
+      "bar": 0.0094,
+      "mean": 0.355,
+      "std": 0.0056,
+      "seeds": 2.0,
+      "delta_mean": 0.0068,
+      "delta_s42": -0.0005,
+      "ci_low": -0.0205,
+      "ci_high": 0.0157,
+      "verdict": "no clear effect"
+    },
+    "val_mAP_small": {
+      "target": false,
+      "b2_mean": 0.1446,
+      "b2_std": 0.0019,
+      "bar": 0.0039,
+      "mean": 0.1413,
+      "std": 0.0046,
+      "seeds": 2.0,
+      "delta_mean": -0.0033,
+      "delta_s42": -0.0053,
+      "ci_low": -0.018,
+      "ci_high": 0.0027,
+      "verdict": "no clear effect"
+    },
+    "AP50_car": {
+      "target": false,
+      "b2_mean": 0.8219,
+      "b2_std": 0.0004,
+      "bar": 0.0009,
+      "mean": 0.8233,
+      "std": 0.0005,
+      "seeds": 2.0,
+      "delta_mean": 0.0014,
+      "delta_s42": 0.0014,
+      "ci_low": -0.0013,
+      "ci_high": 0.0046,
+      "verdict": "no clear effect"
+    },
+    "AP50_truck": {
+      "target": false,
+      "b2_mean": 0.6626,
+      "b2_std": 0.0067,
+      "bar": 0.0135,
+      "mean": 0.6705,
+      "std": 0.0045,
+      "seeds": 2.0,
+      "delta_mean": 0.008,
+      "delta_s42": 0.0095,
+      "ci_low": -0.0001,
+      "ci_high": 0.0196,
+      "verdict": "no clear effect"
+    },
+    "AP50_bus": {
+      "target": false,
+      "b2_mean": 0.646,
+      "b2_std": 0.0011,
+      "bar": 0.0023,
+      "mean": 0.6538,
+      "std": 0.0027,
+      "seeds": 2.0,
+      "delta_mean": 0.0078,
+      "delta_s42": 0.0098,
+      "ci_low": -0.01,
+      "ci_high": 0.0292,
+      "verdict": "no clear effect"
+    },
+    "AP50_person": {
+      "target": false,
+      "b2_mean": 0.7083,
+      "b2_std": 0.0037,
+      "bar": 0.0074,
+      "mean": 0.7133,
+      "std": 0.0015,
+      "seeds": 2.0,
+      "delta_mean": 0.005,
+      "delta_s42": 0.0033,
+      "ci_low": -0.0037,
+      "ci_high": 0.01,
+      "verdict": "no clear effect"
+    },
+    "AP50_rider": {
+      "target": false,
+      "b2_mean": 0.5072,
+      "b2_std": 0.0104,
+      "bar": 0.0208,
+      "mean": 0.5033,
+      "std": 0.0112,
+      "seeds": 2.0,
+      "delta_mean": -0.004,
+      "delta_s42": 0.0001,
+      "ci_low": -0.0257,
+      "ci_high": 0.0378,
+      "verdict": "no clear effect"
+    },
+    "AP50_bike": {
+      "target": false,
+      "b2_mean": 0.5565,
+      "b2_std": 0.0101,
+      "bar": 0.0202,
+      "mean": 0.5768,
+      "std": 0.009,
+      "seeds": 2.0,
+      "delta_mean": 0.0203,
+      "delta_s42": 0.0132,
+      "ci_low": -0.0159,
+      "ci_high": 0.0426,
+      "verdict": "no clear effect"
+    },
+    "AP50_motor": {
+      "target": false,
+      "b2_mean": 0.4693,
+      "b2_std": 0.0227,
+      "bar": 0.0453,
+      "mean": 0.4676,
+      "std": 0.0226,
+      "seeds": 2.0,
+      "delta_mean": -0.0018,
+      "delta_s42": -0.0061,
+      "ci_low": -0.0532,
+      "ci_high": 0.0398,
+      "verdict": "no clear effect"
+    }
+  }
+}
