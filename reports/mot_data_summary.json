@@ -1,0 +1,122 @@
+{
+ "videos": 200,
+ "frames": 39973,
+ "boxes_all": 465512,
+ "boxes_ours": 442514,
+ "crowd": 22690,
+ "ignore": 4065,
+ "train_boxes_as_ignore": 308,
+ "boxes_by_class": {
+  "car": 341436,
+  "person": 57065,
+  "truck": 27343,
+  "bus": 9087,
+  "bike": 4135,
+  "rider": 2546,
+  "motor": 902
+ },
+ "tracks_by_class": {
+  "bike": 244,
+  "bus": 196,
+  "car": 13189,
+  "motor": 44,
+  "person": 3506,
+  "rider": 134,
+  "truck": 726
+ },
+ "by_set": {
+  "report": {
+   "videos": 150,
+   "frames": 30155,
+   "boxes": 341058,
+   "tracks": 13843
+  },
+  "tune": {
+   "videos": 50,
+   "frames": 9818,
+   "boxes": 101456,
+   "tracks": 4151
+  }
+ },
+ "timeofday_by_set": {
+  "report": {
+   "dawn/dusk": 15,
+   "daytime": 81,
+   "night": 53,
+   "undefined": 1
+  },
+  "tune": {
+   "dawn/dusk": 5,
+   "daytime": 27,
+   "night": 18,
+   "undefined": 0
+  }
+ },
+ "checks_pass": true,
+ "split": {
+  "n_tune": 50,
+  "seed": 0,
+  "stratified_by": "timeofday"
+ },
+ "gt_files": {
+  "report": 150,
+  "tune": 50
+ },
+ "videos_in_detection_splits": {
+  "test": 43,
+  "train": 0,
+  "val": 0
+ },
+ "checks": [
+  {
+   "check": "videos",
+   "value": 200,
+   "pass": true
+  },
+  {
+   "check": "frames",
+   "value": 39973,
+   "pass": true
+  },
+  {
+   "check": "frame size 1280x720",
+   "value": true,
+   "pass": true
+  },
+  {
+   "check": "frame index 0..n-1 per video",
+   "value": true,
+   "pass": true
+  },
+  {
+   "check": "boxes on a known frame",
+   "value": true,
+   "pass": true
+  },
+  {
+   "check": "duplicate (frame, track id)",
+   "value": 0,
+   "pass": true
+  },
+  {
+   "check": "boxes with w or h <= 0",
+   "value": 0,
+   "pass": true
+  },
+  {
+   "check": "share of boxes outside the frame",
+   "value": 0.0,
+   "pass": true
+  },
+  {
+   "check": "share of tracks that change class",
+   "value": 0.0024413544209744187,
+   "pass": true
+  },
+  {
+   "check": "unknown BDD classes",
+   "value": [],
+   "pass": true
+  }
+ ]
+}

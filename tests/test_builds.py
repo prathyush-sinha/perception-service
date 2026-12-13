@@ -1,0 +1,111 @@
+"""Speed builds: INT8 QDQ copy, runners, scoring, table (Phase 5, step 6). CPU only."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+import torch
+from PIL import Image
+
+onnx = pytest.importorskip("onnx")
+pytest.importorskip("onnxruntime")
+
+from perception.export.builds import (  # noqa: E402
+    ImageCalibrationReader,
+    build_table,
+    load_rows,
+    load_tensorrt_libs,
+    ort_cuda_build_major,
+    ort_runner,
+    quantize_int8,
+    run_build,
+    save_build,
+    score_build,
+    torch_runner,
+)
+from perception.export.onnx_export import export_onnx, ort_session  # noqa: E402
+from perception.models.detector import build_detector  # noqa: E402
+
+HW = (192, 320)
+
+
+@pytest.fixture(scope="module")
+def setup(tmp_path_factory):
+    d = tmp_path_factory.mktemp("builds")
+    torch.manual_seed(0)
+    model = build_detector(pretrained=False, input_size=(HW[1], HW[0]), depth={"enabled": True}).eval()
+    fp32 = export_onnx(model, d / "fp32.onnx", HW)
+    imgs = d / "images"
+    imgs.mkdir()
+    rng = np.random.default_rng(0)
+    names = [f"im{i}" for i in range(3)]
+    for n in names:
+        Image.fromarray(rng.integers(0, 255, (*HW, 3), dtype=np.uint8)).save(imgs / f"{n}.jpg")
+    return model, fp32, imgs, names, d
+
+
+def test_calibration_reader_ranges(setup):
+    _, _, imgs, names, _ = setup
+    r = ImageCalibrationReader(imgs, names)
+    assert len(r) == 3
+    r.set_range(1, 2)
+    first = r.get_next()
+    assert first["image"].shape == (3, *HW) and r.get_next() is None
+    r.rewind()
+    assert sum(1 for _ in iter(r.get_next, None)) == 3
+
+
+def test_quantize_int8_writes_qdq_graph_and_cache(setup):
+    _, fp32, imgs, names, d = setup
+    cache = d / "calib.json"
+    rep = quantize_int8(fp32, d / "int8.onnx", imgs, names[:2], method="minmax",
+                        providers=["CPUExecutionProvider"], cache_path=cache)
+    g = onnx.load(str(d / "int8.onnx")).graph
+    ops = {n.op_type for n in g.node}
+    assert {"QuantizeLinear", "DequantizeLinear"} <= ops
+    assert rep["excluded_nodes"] == ["/model/depth_head/out/Conv"]
+    # the excluded conv reads a plain float tensor, not a DequantizeLinear output
+    producers = {o: n.op_type for n in g.node for o in n.output}
+    out_conv = next(n for n in g.node if n.name == "/model/depth_head/out/Conv")
+    assert producers.get(out_conv.input[1]) != "DequantizeLinear"   # weight stays fp32
+    assert not (d / "int8.tmp.onnx").exists()
+    sess = ort_session(d / "int8.onnx", "cpu")
+    assert [o.name for o in sess.get_outputs()] == ["boxes", "scores", "labels", "depth"]
+
+
+def test_run_score_and_table(setup, monkeypatch):
+    model, fp32, imgs, names, d = setup
+    ref = run_build(torch_runner(model, device="cpu"), imgs, names, keep_depth=True, warmup=1,
+                    progress=False)
+    assert ref["depth"].shape == (3, 180, 320) and ref["depth"].dtype == np.float16
+    assert len(ref["ms"]) == 3 and (ref["ms"] > 0).all()
+    onx = run_build(ort_runner(ort_session(fp32, "cpu")), imgs, names, ref_depth=ref["depth"],
+                    warmup=1, progress=False)
+    s = onx["depth_sums"]
+    assert s["n"] == 3 * 180 * 320 and s["delta1"] / s["n"] > 0.999
+
+    gt = pd.DataFrame({"image_name": names, "category": "car", "x1": 10.0, "y1": 10.0, "x2": 60.0,
+                       "y2": 50.0, "occluded": False, "is_degenerate": False})
+    rows = [score_build("pytorch_fp32", ref, gt, names), score_build("ort_cuda_fp32", onx, gt, names)]
+    assert "depth_delta1_vs_fp32" not in rows[0] and rows[1]["depth_delta1_vs_fp32"] > 0.999
+    t = build_table(rows, target_ms=1e9)
+    assert t.loc["ort_cuda_fp32", "d_mAP_vs_ort_cuda_fp32"] == 0 and t["map_ok"].all()
+    assert t["under_target"].all()
+
+    save_build(d / "out", "ort_cuda_fp32", onx, rows[1])
+    assert load_rows(d / "out")["ort_cuda_fp32"]["build"] == "ort_cuda_fp32"
+    assert (d / "out/ort_cuda_fp32/preds_val.parquet").exists()
+
+
+def test_build_table_flags_map_loss():
+    rows = [{"build": "ort_cuda_fp32", "mAP": 0.40, "p50_ms": 180.0},
+            {"build": "ort_trt_int8", "mAP": 0.38, "p50_ms": 30.0}]
+    t = build_table(rows)
+    assert not t.loc["ort_trt_int8", "map_ok"] and t.loc["ort_trt_int8", "under_target"]
+    assert t.loc["ort_trt_int8", "speedup_vs_ort_cuda_fp32"] == pytest.approx(6.0)
+
+
+def test_env_helpers_do_not_fail():
+    assert isinstance(load_tensorrt_libs(), list)
+    assert ort_cuda_build_major() is None or ort_cuda_build_major() >= 11
