@@ -97,3 +97,23 @@ def test_final_test_report_d1_vs_b2(drive):
     assert rep["test_slices_mAP_ci"] == {} and rep["base_run"] == "a1_size_s42"
     assert rep["test_overall_ci"]["mAP"]["delta"] == pytest.approx(0.0)   # same preds
     assert headline(rep, "B2", "D1")[0].startswith("test mAP: B2 ")
+
+
+def test_d1_test_local_script(drive):
+    """scripts/d1_test_local.py (part B on a local machine) runs end to end on fake data."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    tmp_path, splits, man = drive
+    d = tmp_path / "runs/d1_depth_s42"
+    d.mkdir(parents=True)
+    for f in ["preds_test.parquet", "preds_val.parquet", "slices_val.csv"]:
+        (d / f).write_bytes((tmp_path / f"runs/a1_size_s42/{f}").read_bytes())
+    script = Path(__file__).resolve().parents[1] / "scripts/d1_test_local.py"
+    r = subprocess.run([sys.executable, str(script), "--drive", str(tmp_path), "--splits",
+                        str(splits), "--manifest", str(man), "--jobs", "2"],
+                       capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert "test mAP: B2" in r.stdout
+    assert (tmp_path / "handoff/phase4/d1/d1_test_report.json").exists()
