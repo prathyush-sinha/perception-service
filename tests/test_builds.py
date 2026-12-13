@@ -109,3 +109,33 @@ def test_build_table_flags_map_loss():
 def test_env_helpers_do_not_fail():
     assert isinstance(load_tensorrt_libs(), list)
     assert ort_cuda_build_major() is None or ort_cuda_build_major() >= 11
+
+
+def test_trunk_export_and_hybrid_match_torch(setup):
+    from perception.export.onnx_export import compare_outputs, load_image, run_torch
+    from perception.export.trunk import HybridRunner, export_trunk
+
+    model, _, imgs, names, d = setup
+    trunk = export_trunk(model, d / "trunk.onnx", HW)
+    sess = ort_session(trunk, "cpu")
+    assert [o.name for o in sess.get_outputs()] == ["feat_0", "feat_1", "feat_2", "feat_3",
+                                                    "feat_pool", "log_depth"]
+    h = HybridRunner(model, sess, device="cpu", input_hw=HW)
+    img = load_image(imgs, names[0])
+    r = compare_outputs(run_torch(model, img), h(img), score_min=0.0)
+    assert r["matched"] >= 0.95 and r["max_score"] < 1e-4 and r["max_depth_rel"] < 1e-3
+    # the INT8 exclusion finds the same depth-head conv in the trunk graph
+    rep = quantize_int8(trunk, d / "trunk_int8.onnx", imgs, names[:1], method="minmax",
+                        providers=["CPUExecutionProvider"])
+    assert len(rep["excluded_nodes"]) == 1 and rep["excluded_nodes"][0].endswith("depth_head/out/Conv")
+
+
+def test_load_failures(tmp_path):
+    from perception.export.builds import load_failures
+
+    (tmp_path / "ort_trt_fp16").mkdir()
+    (tmp_path / "ort_trt_fp16" / "failed.txt").write_text("Segmentation fault")
+    (tmp_path / "pytorch_fp32").mkdir()
+    (tmp_path / "pytorch_fp32" / "failed.txt").write_text("old")
+    (tmp_path / "pytorch_fp32" / "row.json").write_text("{}")      # re-run succeeded
+    assert load_failures(tmp_path) == {"ort_trt_fp16": "Segmentation fault"}

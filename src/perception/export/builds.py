@@ -7,7 +7,9 @@ Builds (DECISIONS.md "Phase 5 step 6 plan"), all batch 1, 1280 x 720, one image 
     ort_cuda_fp32   the step 5 ONNX file on ONNX Runtime's CUDA provider
     ort_trt_fp16    same file on ONNX Runtime's TensorRT provider, fp16 allowed
     ort_trt_int8    an INT8 copy (QDQ: quantize / dequantize nodes around each Conv,
-                    scales from 500 calibration images) on the TensorRT provider, fp16 + int8
+                    scales from 200 calibration images) on the TensorRT provider, fp16 + int8
+    trt_trunk_*     fallback: TensorRT only for the trunk (perception.export.trunk),
+                    detection heads in PyTorch fp16
 
 TensorRT runs the parts of the graph it supports; ONNX Runtime runs the rest on CUDA.
 Each build is scored on the same images: mAP (our eval harness), depth agreement
@@ -75,7 +77,7 @@ def ort_cuda_build_major() -> int | None:
 
 
 def trt_session(path: str | Path, cache_dir: str | Path, fp16: bool = True, int8: bool = False,
-                workspace_gb: int = 4):
+                workspace_gb: int = 4, verbose: bool = False):
     """ONNX Runtime session with the TensorRT provider first, then CUDA, then CPU.
     Engines are cached in `cache_dir`: the first session takes minutes to build them,
     later sessions load them in seconds."""
@@ -89,6 +91,8 @@ def trt_session(path: str | Path, cache_dir: str | Path, fp16: bool = True, int8
            "trt_max_workspace_size": workspace_gb * 2**30}
     so = ort.SessionOptions()
     so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+    if verbose:      # INFO: shows how the graph is split between TensorRT and CUDA
+        so.log_severity_level = 1
     return ort.InferenceSession(str(path), so, providers=[
         ("TensorrtExecutionProvider", trt), "CUDAExecutionProvider", "CPUExecutionProvider"])
 
@@ -278,3 +282,9 @@ def save_build(out_dir: str | Path, name: str, res: dict, row: dict) -> None:
 
 def load_rows(out_dir: str | Path) -> dict[str, dict]:
     return {p.parent.name: json.loads(p.read_text()) for p in sorted(Path(out_dir).glob("*/row.json"))}
+
+
+def load_failures(out_dir: str | Path) -> dict[str, str]:
+    """Builds that crashed: {build: last lines of their output}."""
+    return {p.parent.name: p.read_text() for p in sorted(Path(out_dir).glob("*/failed.txt"))
+            if not (p.parent / "row.json").exists()}
