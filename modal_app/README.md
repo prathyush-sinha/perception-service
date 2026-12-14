@@ -142,3 +142,13 @@ modal run modal_app/serve.py --step check    # ~5 min: writes reports/serve_chec
 - Re-running `setup` is safe: it copies the bundle again only when the `production` version
   changes, and keeps the golden clip.
 - Try it by hand (PowerShell): `curl.exe -H "Modal-Key: wk-..." -H "Modal-Secret: ws-..." <URL>/version`
+
+## Load test with Locust (Phase 6, step 6)
+
+```powershell
+modal run modal_app/serve.py --step load     # ~25 min: REST 1/2/4/8 users, then 1/2/4/8 streams at 5 FPS
+```
+
+Locust runs headless in a Modal CPU container (`deploy/load/locustfile.py`), 2 min per level,
+against the deployed endpoint (1 T4). Output: `reports/load_test.json` (one row per level) and
+`reports/locust/` (Locust CSV + HTML per level). Smaller run: `--modes stream --levels 1,4 --run-s 60`.

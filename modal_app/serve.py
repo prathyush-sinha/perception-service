@@ -6,6 +6,7 @@ From the repo root on the laptop, in the `modal-env` venv (setup: modal_app/READ
     modal run modal_app/serve.py --step warm     # once: TensorRT engine + COCO weights (T4)
     modal deploy modal_app/serve.py              # the endpoint: FastAPI app on a T4
     modal run modal_app/serve.py --step check    # calls the endpoint -> reports/serve_check.json
+    modal run modal_app/serve.py --step load     # Locust (step 6) -> reports/load_test.json
 
 Pieces:
   gpu_image   built from deploy/docker/Dockerfile.gpu, so the real serving image is tested
@@ -91,6 +92,40 @@ def server_ms(timing: dict) -> float:
     return sum(timing.get(k, 0.0) for k in ("model", "post", "track"))
 
 
+LOAD_LEVELS = [1, 2, 4, 8]
+LOAD_CLASSES = {"rest": "PredictUser", "stream": "StreamUser"}
+STREAM_FPS = 5.0
+REALTIME_SHARE = 0.95   # a stream is "real time" if it gets >= 95% of STREAM_FPS
+
+
+def _locust_rows(stats_csv: str) -> dict[tuple[str, str], dict]:
+    import csv
+    import io
+
+    return {(r["Type"], r["Name"]): r for r in csv.DictReader(io.StringIO(stats_csv))}
+
+
+def summarize_locust(stats_csv: str, mode: str, users: int, run_s: float) -> dict:
+    """One Locust level (`*_stats.csv` text) -> one row of the load-test table."""
+    rows = _locust_rows(stats_csv)
+    main = rows[("POST", "/predict")] if mode == "rest" else rows[("WS", "/stream frame")]
+    name = "predict" if mode == "rest" else "stream"
+    n, fails = int(main["Request Count"]), int(main["Failure Count"])
+    out = {"mode": mode, "users": users, "run_s": run_s, "requests": n, "failures": fails,
+           "error_rate": round(fails / n, 4) if n else None,
+           "req_per_s": round(float(main["Requests/s"]), 2),
+           "client_p50_ms": float(main["50%"]), "client_p95_ms": float(main["95%"])}
+    for part in ("model", "server"):
+        r = rows.get(("SERVER", f"{name} {part}"))
+        if r:
+            out[f"{part}_p50_ms"], out[f"{part}_p95_ms"] = float(r["50%"]), float(r["95%"])
+    if mode == "stream":
+        fps = n / (users * run_s) if users and run_s else 0.0
+        out["fps_per_stream"] = round(fps, 2)
+        out["realtime"] = bool(fps >= REALTIME_SHARE * STREAM_FPS and fails == 0)
+    return out
+
+
 # ---------- Modal setup ----------
 
 app = modal.App("perception-serve")
@@ -127,6 +162,13 @@ tool_image = (
           "MLFLOW_DISABLE_TELEMETRY": "true"})
     .add_local_dir(LOCAL_REPO / "src", f"{REPO}/src", ignore=["**/__pycache__"])
     .add_local_file(LOCAL_REPO / "experiments/mot_split.csv", f"{REPO}/experiments/mot_split.csv")
+)
+
+
+# Locust (step 6): tool image + locust, websocket-client and the locustfile.
+load_image = (
+    tool_image.pip_install("locust>=2.30", "websocket-client>=1.8")
+    .add_local_file(LOCAL_REPO / "deploy/load/locustfile.py", f"{REPO}/deploy/load/locustfile.py")
 )
 
 
@@ -290,9 +332,45 @@ def check(url: str, max_frames: int | None = None) -> dict:
     return report
 
 
+def _wait_ready(url: str, headers: dict, limit_s: float = 900) -> float:
+    import httpx
+
+    t0 = time.time()
+    while True:
+        r = httpx.get(f"{url}/ready", headers=headers, timeout=60)
+        if r.status_code == 200:
+            return time.time() - t0
+        if r.status_code == 401:
+            raise RuntimeError("401 from Modal's proxy: check secret perception-serve-auth")
+        if time.time() - t0 > limit_s:
+            raise RuntimeError(f"/ready {r.status_code} after {limit_s} s: {r.text[:300]}")
+        time.sleep(5)
+
+
+@app.function(image=load_image, volumes={MODELS: volume}, secrets=[auth_secret], cpu=4,
+              memory=4096, timeout=1800)
+def load_test(url: str, mode: str, users: int, run_s: int = 120) -> dict:
+    """One Locust level, headless; returns the table row + the CSV and HTML reports."""
+    key, sec = os.environ["MODAL_KEY"].strip(), os.environ["MODAL_SECRET"].strip()
+    ready_s = _wait_ready(url, {"Modal-Key": key, "Modal-Secret": sec})
+    prefix = f"/tmp/locust/{mode}_u{users}"
+    Path(prefix).parent.mkdir(parents=True, exist_ok=True)
+    cmd = ["locust", "-f", f"{REPO}/deploy/load/locustfile.py", LOAD_CLASSES[mode], "--headless",
+           "-u", str(users), "-r", str(users), "-t", f"{run_s}s", "--host", url,
+           "--csv", prefix, "--html", f"{prefix}.html", "--only-summary", "--stop-timeout", "10"]
+    env = {**os.environ, "GOLDEN_DIR": GOLDEN_DIR, "STREAM_FPS": str(STREAM_FPS)}
+    print("$", " ".join(cmd[:4]), f"{mode} users={users} {run_s}s", flush=True)
+    subprocess.run(cmd, env=env, check=False)   # exit code 1 = some failures; kept in the stats
+    stats = Path(f"{prefix}_stats.csv").read_text()
+    row = summarize_locust(stats, mode, users, run_s)
+    row["ready_wait_s"] = round(ready_s, 1)
+    return {"row": row, "stats_csv": stats, "html": Path(f"{prefix}.html").read_text()}
+
+
 @app.local_entrypoint()
-def main(step: str = "check", max_frames: int = 0):
-    """--step setup | warm | check (deploy first: `modal deploy modal_app/serve.py`)."""
+def main(step: str = "check", max_frames: int = 0, modes: str = "rest,stream",
+         levels: str = "1,2,4,8", run_s: int = 120):
+    """--step setup | warm | check | load (deploy first: `modal deploy modal_app/serve.py`)."""
     if step == "setup":
         print(json.dumps(setup.remote(), indent=1))
     elif step == "warm":
@@ -312,5 +390,23 @@ def main(step: str = "check", max_frames: int = 0):
               f"{s['client_fps']}, round trip p50 {s.get('client_rtt_p50')} ms")
         print(("PASS " if s["pass"] else "FAIL ") + s["pass_rule"])
         print("written:", out)
+    elif step == "load":
+        url = modal.Function.from_name("perception-serve", "web").get_web_url()
+        out_dir = LOCAL_REPO / "reports/locust"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        rows = []
+        for mode in modes.split(","):
+            for users in (int(u) for u in levels.split(",")):
+                res = load_test.remote(url, mode, users, run_s)
+                (out_dir / f"{mode}_u{users}_stats.csv").write_text(res["stats_csv"])
+                (out_dir / f"{mode}_u{users}.html").write_text(res["html"], encoding="utf-8")
+                rows.append(res["row"])
+                print(json.dumps(res["row"]), flush=True)
+        rep = {"url": url, "gpu": GPU, "containers": 1, "stream_fps": STREAM_FPS,
+               "golden": "b1cac6a7-04e33135 (106 frames)", "rows": rows,
+               "tested_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        out = LOCAL_REPO / "reports/load_test.json"
+        out.write_text(json.dumps(rep, indent=1))
+        print("written:", out)
     else:
-        raise SystemExit(f"unknown --step {step!r}: setup | warm | check")
+        raise SystemExit(f"unknown --step {step!r}: setup | warm | check | load")

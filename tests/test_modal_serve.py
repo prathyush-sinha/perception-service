@@ -58,11 +58,13 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
-def test_check_client_against_local_server(m, tmp_path, monkeypatch):
-    """The `check` function's client code (httpx + websockets) on a real uvicorn server
-    with a small random-weight ONNX model on the CPU."""
-    pytest.importorskip("websockets")
+@pytest.fixture(scope="module")
+def local_server(tmp_path_factory):
+    """A real uvicorn server with a small random-weight ONNX model on the CPU + golden clip."""
     pytest.importorskip("onnxruntime")
+    import os
+
+    import httpx
     import numpy as np
     import torch
     import yaml
@@ -71,15 +73,16 @@ def test_check_client_against_local_server(m, tmp_path, monkeypatch):
     from perception.export.onnx_export import export_onnx
     from perception.models.detector import build_detector
 
+    tmp = tmp_path_factory.mktemp("serve")
     hw = (192, 320)
     torch.manual_seed(0)
     model = build_detector(pretrained=False, input_size=(hw[1], hw[0]), depth={"enabled": True})
-    export_onnx(model.eval(), tmp_path / "d1_s42_fp32.onnx", hw)
-    (tmp_path / "model_card.json").write_text(json.dumps({"registry": {"version": 1}}))
+    export_onnx(model.eval(), tmp / "d1_s42_fp32.onnx", hw)
+    (tmp / "model_card.json").write_text(json.dumps({"registry": {"version": 1}}))
     cfg = yaml.safe_load((ROOT / "configs/serve/cpu.yaml").read_text())
     cfg["input_wh"], cfg["warmup_frames"] = [hw[1], hw[0]], 1
-    (tmp_path / "cfg.yaml").write_text(yaml.safe_dump(cfg))
-    gdir = tmp_path / "golden" / "b1c66a42-6f7d68ca"
+    (tmp / "cfg.yaml").write_text(yaml.safe_dump(cfg))
+    gdir = tmp / "golden" / "b1c66a42-6f7d68ca"
     gdir.mkdir(parents=True)
     rng = np.random.default_rng(0)
     for i in range(4):
@@ -87,29 +90,59 @@ def test_check_client_against_local_server(m, tmp_path, monkeypatch):
     (gdir / "clip.json").write_text(json.dumps({"video": gdir.name, "frames": 4}))
 
     port = _free_port()
-    env = {"PERCEPTION_SERVE_CONFIG": str(tmp_path / "cfg.yaml"),
-           "PERCEPTION_MODEL_DIR": str(tmp_path), "PYTHONPATH": str(ROOT / "src"),
-           "PATH": __import__("os").environ["PATH"]}
+    env = {**os.environ, "PERCEPTION_SERVE_CONFIG": str(tmp / "cfg.yaml"),
+           "PERCEPTION_MODEL_DIR": str(tmp), "PYTHONPATH": str(ROOT / "src")}
     proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "--factory",
                              "perception.serve.app:create_app", "--port", str(port)], env=env,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    url = f"http://127.0.0.1:{port}"
     try:
-        monkeypatch.setattr(m, "GOLDEN_DIR", str(tmp_path / "golden"))
-        monkeypatch.setenv("MODAL_KEY", "wk-test1234")
-        monkeypatch.setenv("MODAL_SECRET", "ws-test5678")
-        url = f"http://127.0.0.1:{port}"
-        for _ in range(100):
+        for _ in range(300):
             try:
-                if __import__("httpx").get(url + "/health").status_code == 200:
+                if httpx.get(url + "/ready").status_code == 200:
                     break
-            except Exception:  # noqa: BLE001 - server still starting
-                time.sleep(0.2)
-        rep = m.check.local(url)
+            except httpx.HTTPError:
+                pass
+            time.sleep(0.2)
+        yield url, tmp / "golden"
     finally:
         proc.terminate()
         proc.wait(10)
+
+
+def test_check_client_against_local_server(m, local_server, monkeypatch):
+    """The `check` function's client code (httpx + websockets) against the real app."""
+    pytest.importorskip("websockets")
+    url, golden = local_server
+    monkeypatch.setattr(m, "GOLDEN_DIR", str(golden))
+    monkeypatch.setenv("MODAL_KEY", "wk-test1234")
+    monkeypatch.setenv("MODAL_SECRET", "ws-test5678")
+    rep = m.check.local(url)
     assert rep["health"] == 200 and rep["ready"]["ready"] is True
     assert rep["version"]["registry"] == {"version": 1}
     assert len(rep["predict"]) == 4
     s = rep["stream"]
     assert s["frames"] == 4 and s["server_p50"] > 0 and "pass" in s
+
+
+@pytest.mark.parametrize("mode", ["rest", "stream"])
+def test_locust_against_local_server(m, local_server, tmp_path, mode):
+    """deploy/load/locustfile.py headless for a few seconds, then the table row."""
+    pytest.importorskip("locust")
+    pytest.importorskip("websocket")
+    import os
+
+    url, golden = local_server
+    prefix = tmp_path / mode
+    run_s = 6
+    env = {**os.environ, "GOLDEN_DIR": str(golden), "STREAM_FPS": "5", "MODAL_KEY": "wk-x",
+           "MODAL_SECRET": "ws-y"}
+    subprocess.run([sys.executable, "-m", "locust", "-f", str(ROOT / "deploy/load/locustfile.py"),
+                    m.LOAD_CLASSES[mode], "--headless", "-u", "2", "-r", "2", "-t", f"{run_s}s",
+                    "--host", url, "--csv", str(prefix), "--only-summary", "--stop-timeout", "5"],
+                   env=env, check=False, timeout=120, capture_output=True)
+    row = m.summarize_locust((tmp_path / f"{mode}_stats.csv").read_text(), mode, 2, run_s)
+    assert row["requests"] > 0 and row["failures"] == 0
+    assert row["client_p50_ms"] > 0 and row["server_p50_ms"] > 0 and row["model_p50_ms"] > 0
+    if mode == "stream":
+        assert 0 < row["fps_per_stream"] <= 5.5     # paced at 5 FPS
