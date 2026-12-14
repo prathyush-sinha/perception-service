@@ -3,55 +3,20 @@ ONNX model for the CPU backend. CPU only."""
 
 from __future__ import annotations
 
-import io
 import json
 import threading
-import time
 from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pytest
-from PIL import Image
+from serve_helpers import FakeModel, H, W, _jpeg
 
 from perception.eval.calibration import apply_platt
 from perception.serve.config import DEFAULT_CONFIG, load_config
 from perception.serve.engine import BadImage, Engine, decode_image
 
 ROOT = Path(__file__).resolve().parents[1]
-W, H = 1280, 720
-
-
-def _jpeg(w: int = W, h: int = H, seed: int = 0) -> bytes:
-    rng = np.random.default_rng(seed)
-    buf = io.BytesIO()
-    Image.fromarray(rng.integers(0, 255, (h, w, 3), dtype=np.uint8)).save(buf, format="JPEG")
-    return buf.getvalue()
-
-
-class FakeModel:
-    """Two cars and a person (raw scores .9 / .3 / .02), depth 20 m everywhere.
-    Each call can shift the boxes (a moving scene); counts overlapping calls."""
-
-    def __init__(self, shift: float = 0.0, delay: float = 0.0):
-        self.shift, self.delay, self.calls, self.active, self.max_active = shift, delay, 0, 0, 0
-        self._m = threading.Lock()
-
-    def __call__(self, img: np.ndarray) -> dict[str, np.ndarray]:
-        with self._m:
-            self.active += 1
-            self.max_active = max(self.max_active, self.active)
-        time.sleep(self.delay)
-        dx = self.shift * self.calls
-        self.calls += 1
-        with self._m:
-            self.active -= 1
-        h, w = img.shape[1:]
-        return {"boxes": np.array([[100 + dx, 200, 300 + dx, 400], [600, 300, 700, 380],
-                                   [50, 50, 60, 70]], np.float32),
-                "scores": np.array([0.9, 0.3, 0.02], np.float32),
-                "labels": np.array([1, 1, 4]),
-                "depth": np.full((h // 4, w // 4), 20.0, np.float32)}
 
 
 @pytest.fixture
@@ -127,7 +92,7 @@ def test_stream_keeps_track_ids_and_sessions_are_separate(cfg):
         ids.append([o["track_id"] for o in objs if o["class"] == "car"])
     assert ids[-1] and all(x == ids[-1] for x in ids if x)   # one stable car id
     car = next(o for o in s1.step(_jpeg())[0] if o["class"] == "car")
-    assert car["bbox"][0] == pytest.approx(120.0)            # 5th frame: detection box moved 4 x 5 px
+    assert car["bbox"][0] == pytest.approx(120.0)   # 5th frame: box moved 4 x 5 px
     s2 = eng.session()
     s2.step(_jpeg())
     objs2, _ = s2.step(_jpeg())
