@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-from perception.data.classes import CLASS_TO_ID
 
+from perception.data.classes import CLASS_TO_ID
 from perception.eval.calibration import (
     apply_temperature,
     ece,

@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import pandas as pd
 import torch
-from perception.data.classes import CLASS_TO_ID
 from torchvision.ops import box_iou
 
+from perception.data.classes import CLASS_TO_ID
 from perception.models.detector import COCO_WEIGHTS
 
 # COCO name -> our class. Rider deliberately unmapped.

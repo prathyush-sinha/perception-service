@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-from perception.data.classes import CLASS_TO_ID
 
+from perception.data.classes import CLASS_TO_ID
 from perception.eval.calibration import apply_platt, apply_temperature, ece, fit_platt
 from perception.eval.metrics import paired_bootstrap
 
@@ -60,9 +60,9 @@ def test_platt_rejects_no_signal():
 
 def test_run_eval_test_needs_explicit_flag(fake_project, tmp_path):
     from hydra import compose, initialize_config_dir
-    from perception.train.run import CONFIG_DIR
 
     from perception.eval.run_eval import evaluate_run
+    from perception.train.run import CONFIG_DIR
 
     _, splits, man, img_dir = fake_project
     with initialize_config_dir(config_dir=CONFIG_DIR, version_base="1.3"):

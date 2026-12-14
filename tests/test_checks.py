@@ -20,14 +20,14 @@ def make_manifest():
         for j, cat in enumerate(cats):
             x1, y1 = 10.0 * j, 5.0 * j
             w, h = 20.0 + 10 * j, 15.0 + 10 * j
-            rows.append(dict(image_name=name, split=s, object_id=i * 100 + j, category=cat,
-                             x1=x1, y1=y1, x2=x1 + w, y2=y1 + h,
-                             occluded=bool(j % 2), truncated=False,
-                             traffic_light_color="green" if cat == "traffic light" else None))
+            rows.append({"image_name": name, "split": s, "object_id": i * 100 + j,
+                         "category": cat, "x1": x1, "y1": y1, "x2": x1 + w, "y2": y1 + h,
+                         "occluded": bool(j % 2), "truncated": False,
+                         "traffic_light_color": "green" if cat == "traffic light" else None})
     # one degenerate box (zero width) on img1
-    rows.append(dict(image_name="img1", split="train", object_id=199, category="car",
-                     x1=50.0, y1=50.0, x2=50.0, y2=80.0, occluded=None, truncated=None,
-                     traffic_light_color=None))
+    rows.append({"image_name": "img1", "split": "train", "object_id": 199, "category": "car",
+                 "x1": 50.0, "y1": 50.0, "x2": 50.0, "y2": 80.0, "occluded": None,
+                 "truncated": None, "traffic_light_color": None})
     obj = pd.DataFrame(rows)
     obj["width"] = obj["x2"] - obj["x1"]
     obj["height"] = obj["y2"] - obj["y1"]

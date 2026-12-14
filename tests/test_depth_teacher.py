@@ -8,9 +8,17 @@ import pytest
 import torch
 from PIL import Image
 
-from perception.depth.teacher import (MAX_DEPTH_M, agreement, box_distances, by_group,
-                                      distance_band, latency, predict_depth, run_teacher,
-                                      size_check)
+from perception.depth.teacher import (
+    MAX_DEPTH_M,
+    agreement,
+    box_distances,
+    by_group,
+    distance_band,
+    latency,
+    predict_depth,
+    run_teacher,
+    size_check,
+)
 
 
 class FakeProcessor:

@@ -156,7 +156,7 @@ def compare_outputs(ref: dict[str, np.ndarray], new: dict[str, np.ndarray],
 
 def summarize_parity(rows: pd.DataFrame) -> dict[str, float]:
     """Per-image rows of `compare_outputs` -> one summary (worst case + means)."""
-    s = {"images": int(len(rows)), "boxes_ref": int(rows["n_ref"].sum()),
+    s = {"images": len(rows), "boxes_ref": int(rows["n_ref"].sum()),
          "boxes_new": int(rows["n_new"].sum()),
          "matched_mean": float(rows["matched"].mean()), "matched_min": float(rows["matched"].min()),
          "max_box_px": float(rows["max_box_px"].max()), "max_score": float(rows["max_score"].max())}

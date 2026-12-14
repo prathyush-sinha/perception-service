@@ -7,6 +7,7 @@ import json
 import numpy as np
 import pandas as pd
 import pytest
+
 from perception.data.classes import CLASS_TO_ID
 from perception.eval.ablation import METRIC_KEYS, RESULT_COLS
 from perception.eval.ablation_summary import (
@@ -61,7 +62,7 @@ def test_missing_runs(fake_drive):
 
 def test_summarize_ablation_writes_handoff(fake_drive):
     drive, splits, man, repo_results = fake_drive
-    report, summary = summarize_ablation(drive, "a1_size", "input_1280x720", [42, 43], splits, man,
+    report, _summary = summarize_ablation(drive, "a1_size", "input_1280x720", [42, 43], splits, man,
                                          client=None, repo_results=repo_results, n_boot=20,
                                          n_jobs=1, progress=False, extra={"platform": "test"})
     hand = drive / "handoff/phase3/a1_size"

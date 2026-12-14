@@ -40,11 +40,14 @@ def _numpy_aliases() -> None:
     import numpy.ma  # noqa: F401  (must load before the aliases below)
     import scipy.optimize  # noqa: F401
 
+    # Only where the name is missing (NumPy 1.24-1.26: all three; NumPy 2: float, int).
+    # NumPy 2 has `np.bool` again (= np.bool_); replacing it with Python's bool breaks
+    # pandas / pyarrow later in the same process.
     for name, typ in [("bool", bool), ("float", float), ("int", int)]:
-        if not hasattr(np, name) or getattr(np, name) is not typ:
+        if not hasattr(np, name):
             try:
                 setattr(np, name, typ)
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001, S110
                 pass
 
 

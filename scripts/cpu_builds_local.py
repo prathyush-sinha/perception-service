@@ -64,11 +64,21 @@ def main() -> None:
     import numpy as np
     import onnxruntime as ort
     import pandas as pd
+
     from perception.data.dataset import load_split_names
     from perception.eval.coco import load_eval_boxes
-    from perception.export.builds import (build_table, cpu_session, extract_images, load_rows,
-                                          ort_runner, quantize_int8, run_build, sample_names,
-                                          save_build, score_build)
+    from perception.export.builds import (
+        build_table,
+        cpu_session,
+        extract_images,
+        load_rows,
+        ort_runner,
+        quantize_int8,
+        run_build,
+        sample_names,
+        save_build,
+        score_build,
+    )
 
     drive = Path(args.drive)
     models = drive / "models/d1_s42"

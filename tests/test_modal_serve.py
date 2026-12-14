@@ -128,9 +128,13 @@ def test_check_client_against_local_server(m, local_server, monkeypatch):
 @pytest.mark.parametrize("mode", ["rest", "stream"])
 def test_locust_against_local_server(m, local_server, tmp_path, mode):
     """deploy/load/locustfile.py headless for a few seconds, then the table row."""
-    pytest.importorskip("locust")
-    pytest.importorskip("websocket")
     import os
+
+    # Not importorskip: importing locust here runs gevent's monkey patching inside pytest,
+    # which can hang the whole run (locust runs in its own process below anyway).
+    if importlib.util.find_spec("locust") is None:
+        pytest.skip("locust not installed")
+    pytest.importorskip("websocket")
 
     url, golden = local_server
     prefix = tmp_path / mode

@@ -158,6 +158,7 @@ def _experiment_change(experiment: str) -> str:
 
 def _mlflow_client():
     import mlflow
+
     from perception.train.tracking import sqlalchemy_uri
 
     mlflow.set_tracking_uri(sqlalchemy_uri(os.environ["NEON_MLFLOW_URL"]))
@@ -352,8 +353,8 @@ def pipeline(experiment: str, seeds: list[int], git_sha: str,
 def main(experiment: str = "a1_size", seeds: str = "42,43", final_test: bool = False,
          tune_demo: bool = False, num_samples: int = 8):
     def git(*args: str) -> str:
-        return subprocess.run(["git", *args], capture_output=True, text=True,
-                              cwd=LOCAL_REPO).stdout.strip()
+        return subprocess.run(["git", *args], check=False, capture_output=True,
+                              text=True, cwd=LOCAL_REPO).stdout.strip()
 
     sha = git("rev-parse", "HEAD") or "unknown"
     dirty = git("status", "--porcelain", "--", "src", "configs")

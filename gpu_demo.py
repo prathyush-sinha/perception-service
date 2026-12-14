@@ -15,8 +15,9 @@ image = (
 )
 def test_gpu():
 
-    import torch
     import time
+
+    import torch
 
     print("PyTorch:", torch.__version__)
     print("CUDA available:", torch.cuda.is_available())

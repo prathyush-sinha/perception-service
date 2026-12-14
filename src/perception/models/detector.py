@@ -6,13 +6,14 @@ We pass min_size=540, max_size=960 so a 960x540 image goes in unchanged.
 
 from __future__ import annotations
 
-from perception.data.classes import NUM_CLASSES_WITH_BG
 from torchvision.models.detection import (
     FasterRCNN_ResNet50_FPN_V2_Weights,
     fasterrcnn_resnet50_fpn_v2,
 )
-from perception.models.giou import GIOU_WEIGHT, use_giou_box_loss
 from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
+
+from perception.data.classes import NUM_CLASSES_WITH_BG
+from perception.models.giou import GIOU_WEIGHT, use_giou_box_loss
 
 COCO_WEIGHTS = FasterRCNN_ResNet50_FPN_V2_Weights.COCO_V1
 INPUT_SIZE = (960, 540)  # (width, height)

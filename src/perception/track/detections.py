@@ -50,8 +50,8 @@ def check_frames(frames: pd.DataFrame, split: pd.DataFrame) -> pd.DataFrame:
     missing = sorted(set(want.index) - set(n.index))
     wrong = [v for v in want.index if v in n.index and n[v] != want[v]]
     gaps = frames.groupby("video")["frame_index"].agg(lambda s: s.max() - s.min() + 1 != len(s)).sum()
-    rows = [("videos in zip", int(len(n)), len(n) >= len(want)),
-            ("frames in zip", int(len(frames)), True),
+    rows = [("videos in zip", len(n), len(n) >= len(want)),
+            ("frames in zip", len(frames), True),
             ("label videos missing in zip", len(missing), not missing),
             ("videos with another frame count", len(wrong), not wrong),
             ("videos with gaps in frame numbers", int(gaps), gaps == 0)]

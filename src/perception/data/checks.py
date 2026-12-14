@@ -13,7 +13,11 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from perception.data.schemas import (
-    CATEGORIES, SPLITS, images_schema, objects_schema, pa,
+    CATEGORIES,
+    SPLITS,
+    images_schema,
+    objects_schema,
+    pa,
 )
 
 IMAGE_W, IMAGE_H = 1280, 720  # every BDD100K image is 1280x720
@@ -33,7 +37,7 @@ class DataQualityError(Exception):
     `.problems` lists every problem in that group; `.report` holds what was found so far
     (e.g. `.report.tables["schema_failures_objects"]`)."""
 
-    def __init__(self, group: str, problems: list[str], report: "Report | None" = None):
+    def __init__(self, group: str, problems: list[str], report: Report | None = None):
         self.group, self.problems, self.report = group, problems, report
         super().__init__(f"[{group}] {len(problems)} problem(s):\n  - " + "\n  - ".join(problems))
 

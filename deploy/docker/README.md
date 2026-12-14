@@ -1,4 +1,4 @@
-# Serving images (Phase 6, step 4)
+# Serving images (Phase 6, steps 4 and 7)
 
 | Image | Dockerfile | Backend | Built and run on |
 |---|---|---|---|
@@ -30,3 +30,37 @@ The GPU image also writes the TensorRT engine cache (`trt_cache/`) and the COCO 
     deploy/docker/smoke.sh perception-service:cpu /path/to/bundle a.jpg # model: /ready 200, /predict
 
 Environment: `PERCEPTION_SERVE_CONFIG`, `PERCEPTION_MODEL_DIR`, `PERCEPTION_BACKEND`, `GIT_COMMIT`.
+
+## CI and CD (step 7)
+
+| Workflow | When | What |
+|---|---|---|
+| `ci.yml` | every push / PR | `ruff check .` (ruff 0.17.6, notebooks excluded), `pytest` on CPU (no model, no data) |
+| `docker-cpu.yml` | push / PR touching the image | build, smoke test without and with the model, golden-clip gate; on `main`: push to `ghcr.io/<owner>/perception-service-cpu:<sha>` and `:latest` |
+
+Golden-clip gate (`src/perception/serve/golden.py`): the CPU image runs the full-graph ONNX
+model on the first 10 frames of the golden clip and compares `/predict` objects and stream
+track ids with `tests/golden/expected_d1_v1.json` (class + IoU matching; tolerances in the file).
+
+The model and the 10 frames are never in git or in this public repo (licences: BDD100K
+images; depth head distilled from Depth Anything V2 Large, CC-BY-NC, so non-commercial use
+only). They stay in the private Modal Volume `perception-serving`; CI downloads them with a
+Modal token kept in the repo's Actions secrets (never shown in logs, not given to fork PRs:
+there the model steps are skipped and nothing is pushed).
+
+1. `modal run modal_app/serve.py --step golden` (CPU on Modal, a few minutes): writes
+   `tests/golden/expected_d1_v1.json` and the Volume file `golden_ci/golden-ci-d1-v1.tar.gz`
+   (`model/d1_s42_fp32.onnx`, `model/model_card.json`, `frames/*.jpg`; ~170 MB).
+2. Modal: Settings > API Tokens > New token (name it e.g. `github-ci`). GitHub repo >
+   Settings > Secrets and variables > Actions > New repository secret: `MODAL_TOKEN_ID`
+   (the `ak-...` value) and `MODAL_TOKEN_SECRET` (the `as-...` value).
+3. Commit `tests/golden/expected_d1_v1.json`. The next push runs the gate.
+
+New model version (`perception-d1` v2): repeat with a new asset / expected file name and
+update `GOLDEN_*` in `docker-cpu.yml` and `modal_app/serve.py`.
+
+Run the gate by hand (model bundle + frames on disk):
+
+    docker run --rm -v /path/model:/models/d1_s42:ro -v /path/frames:/golden:ro \
+      -v $PWD/tests/golden:/expected:ro perception-service:cpu \
+      python -m perception.serve.golden check --frames /golden --expected /expected/expected_d1_v1.json

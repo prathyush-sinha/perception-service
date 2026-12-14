@@ -13,8 +13,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import torch
-from perception.data.classes import CLASSES
 from torch.utils.data import WeightedRandomSampler
+
+from perception.data.classes import CLASSES
 
 
 def class_image_freq(boxes: pd.DataFrame, names: list[str]) -> pd.Series:

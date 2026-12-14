@@ -6,10 +6,10 @@ import mlflow
 import pandas as pd
 import pytest
 from hydra import compose, initialize_config_dir
-from perception.train.run import CONFIG_DIR, train
-from perception.train.tracking import saved_run_id
 
 from perception.eval.run_eval import checkpoint_path, evaluate_run
+from perception.train.run import CONFIG_DIR, train
+from perception.train.tracking import saved_run_id
 
 TAGS = ["night", "rainy", "snowy", "foggy", "tunnel", "rider", "many_small", "heavy_occlusion"]
 

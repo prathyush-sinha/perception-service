@@ -7,6 +7,8 @@ From the repo root on the laptop, in the `modal-env` venv (setup: modal_app/READ
     modal deploy modal_app/serve.py              # the endpoint: FastAPI app on a T4
     modal run modal_app/serve.py --step check    # calls the endpoint -> reports/serve_check.json
     modal run modal_app/serve.py --step load     # Locust (step 6) -> reports/load_test.json
+    modal run modal_app/serve.py --step golden   # CI gate inputs (step 7): expected outputs +
+                                                 # CI asset (model + 10 frames) in the Volume
 
 Pieces:
   gpu_image   built from deploy/docker/Dockerfile.gpu, so the real serving image is tested
@@ -19,6 +21,9 @@ Pieces:
               on (Modal-Key / Modal-Secret headers), at most 1 container, stops after 5 idle min
   check       a CPU container in Modal calls the deployed URL: /health, /ready, /version,
               /predict, then streams the golden clip over WebSocket (server ms per stage)
+  golden_make the CPU image (as CI builds it) runs the CPU ONNX model on the first 10 golden
+              frames -> tests/golden/expected_d1_v1.json (commit) + golden_ci/<asset> in the
+              Volume (CI downloads it with a Modal token; never public: the repo is public)
 
 Secrets: `perception-service` (NEON_MLFLOW_URL, RCLONE_CONF, DRIVE_REMOTE; as for the ablations)
 and `perception-serve-auth` (MODAL_KEY, MODAL_SECRET: a proxy auth token, for `check` and Locust).
@@ -40,6 +45,9 @@ REPO = "/root/repo"
 MODELS = "/models"
 BUNDLE_DIR = f"{MODELS}/d1_s42"
 GOLDEN_DIR = f"{MODELS}/golden"
+GOLDEN_CI_DIR = f"{MODELS}/golden_ci"
+GOLDEN_ASSET = "golden-ci-d1-v1.tar.gz"     # model/d1_s42_fp32.onnx, model/model_card.json, frames/
+GOLDEN_EXPECTED = "tests/golden/expected_d1_v1.json"
 DRIVE_PREFIX = "/content/drive/MyDrive/perception-service/"   # MLflow artifact paths start here
 MOT_ZIP = "data/raw/mot/images20-track-val-1.zip"
 FRAME_RE = re.compile(r"(?:^|/)([0-9a-f]{8}-[0-9a-f]{8})/\1-(\d{7})\.jpg$")  # as track/detections.py
@@ -150,6 +158,12 @@ gpu_image = (
     modal.Image.from_dockerfile(LOCAL_REPO / "deploy/docker/Dockerfile.gpu", context_dir=LOCAL_REPO)
     .dockerfile_commands(["USER root"])
     .env({"GIT_COMMIT": _git_commit(), "MLFLOW_DISABLE_TELEMETRY": "true"})
+)
+
+# The CPU serving image (as CI builds it): makes the golden outputs that CI compares against.
+cpu_image = (
+    modal.Image.from_dockerfile(LOCAL_REPO / "deploy/docker/Dockerfile.cpu", context_dir=LOCAL_REPO)
+    .dockerfile_commands(["USER root"])
 )
 
 # Small CPU images for setup, check and Locust (no torch). Modal needs the local files
@@ -371,10 +385,46 @@ def load_test(url: str, mode: str, users: int, run_s: int = 120) -> dict:
     return {"row": row, "stats_csv": stats, "html": Path(f"{prefix}.html").read_text()}
 
 
+@app.function(image=cpu_image, volumes={MODELS: volume}, cpu=4, memory=8192, timeout=1800)
+def golden_make() -> dict:
+    """First 10 golden frames through the CPU image -> expected outputs, a second run as a
+    repeatability check, and the CI asset (model + card + frames) in the Volume."""
+    import shutil
+    import tarfile
+
+    from perception.serve import golden
+    from perception.serve.config import load_config
+
+    cfg = load_config()                   # image env: configs/serve/cpu.yaml, /models/d1_s42
+    gdir = next(p for p in Path(GOLDEN_DIR).iterdir() if (p / "clip.json").exists())
+    out = Path(GOLDEN_CI_DIR)
+    shutil.rmtree(out, ignore_errors=True)
+    (out / "frames").mkdir(parents=True)
+    for f in golden.list_frames(gdir):
+        shutil.copy2(f, out / "frames" / f.name)
+    t0 = time.time()
+    res = golden.make(out / "frames", out / "expected.json")
+    make_s = time.time() - t0
+    problems = golden.check(out / "frames", out / "expected.json")
+    with tarfile.open(out / GOLDEN_ASSET, "w:gz") as tar:
+        tar.add(cfg.path("onnx"), arcname=f"model/{cfg.files['onnx']}")
+        tar.add(cfg.path("model_card"), arcname=f"model/{cfg.files['model_card']}")
+        tar.add(out / "frames", arcname="frames")
+    volume.commit()
+    return {"expected_json": (out / "expected.json").read_text(), "rerun_problems": problems,
+            "clip": json.loads((gdir / "clip.json").read_text())["video"],
+            "frames": [f["name"] for f in res["frames"]], "provider": res["provider"],
+            "objects_predict": sum(len(f["predict"]) for f in res["frames"]),
+            "objects_stream": sum(len(f["stream"]) for f in res["frames"]),
+            "make_s": round(make_s, 1), "asset": f"golden_ci/{GOLDEN_ASSET}",
+            "asset_mb": round((out / GOLDEN_ASSET).stat().st_size / 2**20, 1)}
+
+
 @app.local_entrypoint()
 def main(step: str = "check", max_frames: int = 0, modes: str = "rest,stream",
          levels: str = "1,2,4,8", run_s: int = 120):
-    """--step setup | warm | check | load (deploy first: `modal deploy modal_app/serve.py`)."""
+    """--step setup | warm | check | load | golden (deploy first for check / load:
+    `modal deploy modal_app/serve.py`)."""
     if step == "setup":
         print(json.dumps(setup.remote(), indent=1))
     elif step == "warm":
@@ -412,5 +462,17 @@ def main(step: str = "check", max_frames: int = 0, modes: str = "rest,stream",
         out = LOCAL_REPO / "reports/load_test.json"
         out.write_text(json.dumps(rep, indent=1))
         print("written:", out)
+    elif step == "golden":
+        res = golden_make.remote()
+        exp = LOCAL_REPO / GOLDEN_EXPECTED
+        exp.parent.mkdir(parents=True, exist_ok=True)
+        exp.write_text(res.pop("expected_json"), encoding="utf-8")
+        print(json.dumps(res, indent=1))
+        print("written:", exp)
+        print(f"CI asset: Volume perception-serving, {res['asset']} ({res['asset_mb']} MB)")
+        if res["rerun_problems"]:
+            raise SystemExit("FAIL: a second run on the same machine did not match the first")
+        print(f"next: commit {GOLDEN_EXPECTED}; GitHub repo secrets MODAL_TOKEN_ID / "
+              f"MODAL_TOKEN_SECRET (see deploy/docker/README.md)")
     else:
-        raise SystemExit(f"unknown --step {step!r}: setup | warm | check | load")
+        raise SystemExit(f"unknown --step {step!r}: setup | warm | check | load | golden")

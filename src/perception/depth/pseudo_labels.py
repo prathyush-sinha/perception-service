@@ -19,8 +19,8 @@ from __future__ import annotations
 import json
 import os
 import time
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Callable, Sequence
 
 import numpy as np
 from PIL import Image
@@ -64,7 +64,7 @@ def shard_ok(path: str | Path, expected: Sequence[str], hw: tuple[int, int] = LA
             names, depth = z["names"].tolist(), z["depth"]
             return (names == list(expected) and depth.shape == (len(expected), *hw)
                     and depth.dtype == np.float16 and bool(np.isfinite(depth).all()))
-    except Exception:
+    except Exception:  # noqa: BLE001 (any unreadable shard means: redo it)
         return False
 
 

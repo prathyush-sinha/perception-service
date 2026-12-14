@@ -30,10 +30,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-import pandas as pd  # noqa: E402
+import pandas as pd
 
-from perception.track.bytetrack import TrackerConfig, track_video  # noqa: E402
-from perception.track.evaluate import (  # noqa: E402
+from perception.track.bytetrack import TrackerConfig, track_video
+from perception.track.evaluate import (
     bootstrap_delta,
     combine,
     frames_table,

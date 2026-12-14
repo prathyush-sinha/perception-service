@@ -113,8 +113,13 @@ def _gt_files(tmp_path, n_frames=8):
 def test_trackeval_perfect_and_broken_tracker(tmp_path):
     pytest.importorskip("trackeval")
     from perception.data.classes import CLASS_TO_ID
-    from perception.track.evaluate import (bootstrap_delta, combine, headline, run_trackeval,
-                                           write_tracker)
+    from perception.track.evaluate import (
+        bootstrap_delta,
+        combine,
+        headline,
+        run_trackeval,
+        write_tracker,
+    )
 
     split, frames, gt, gt_dir = _gt_files(tmp_path)
     perfect = gt.assign(label=gt["bdd_category"].map({"car": CLASS_TO_ID["car"],

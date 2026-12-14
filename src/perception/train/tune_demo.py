@@ -113,7 +113,7 @@ def summarize(results: pd.DataFrame, out_dir: str | Path, extra: dict | None = N
     best = results.loc[results["val_mAP"].idxmax()]
     default = results[is_default].iloc[0] if is_default.any() else None
     summary = {
-        "experiment": EXPERIMENT, "note": NOTE, "trials": int(len(results)),
+        "experiment": EXPERIMENT, "note": NOTE, "trials": len(results),
         "search": {k: list(v) for k, v in SEARCH.items()}, "default": DEFAULT_POINT,
         "best": {k: (float(best[k]) if k != "trial" else best[k])
                  for k in ["trial", "lr", "weight_decay", "val_mAP"]},

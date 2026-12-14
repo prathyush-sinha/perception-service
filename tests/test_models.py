@@ -8,13 +8,13 @@ import zipfile
 import pandas as pd
 import pytest
 import torch
-from perception.data.classes import CLASS_TO_ID, NUM_CLASSES_WITH_BG
-from perception.data.dataset import BDDDetection
-from perception.eval.predictions import PRED_COLS
 from PIL import Image
 
+from perception.data.classes import CLASS_TO_ID, NUM_CLASSES_WITH_BG
+from perception.data.dataset import BDDDetection
 from perception.data.image_subset import ensure_local_images, write_index
 from perception.eval.inference import predict
+from perception.eval.predictions import PRED_COLS
 from perception.models.coco_map import (
     COCO_ID_TO_OURS_ID,
     remap_coco_outputs,

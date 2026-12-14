@@ -1,8 +1,9 @@
 
-import modal
 import os
 import secrets
 import subprocess
+
+import modal
 
 app = modal.App("jupyter-lab")
 

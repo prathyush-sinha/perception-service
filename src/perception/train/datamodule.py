@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import lightning as L
 import numpy as np
+from torch.utils.data import DataLoader
+
 from perception.data.dataset import BDDDetection, collate_fn, load_boxes, load_split_names
 from perception.data.rfs import rfs_sampler
 from perception.eval.coco import load_eval_boxes
-from torch.utils.data import DataLoader
 
 
 def _limit(names: list[str], n: int | None, seed: int) -> list[str]:

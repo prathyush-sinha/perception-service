@@ -10,8 +10,8 @@ Object slices keep all images and mark the other GT boxes as ignored:
 from __future__ import annotations
 
 import pandas as pd
-from perception.data.hard_cases import TAGS
 
+from perception.data.hard_cases import TAGS
 from perception.eval.metrics import evaluate
 
 IMAGE_SLICES = {

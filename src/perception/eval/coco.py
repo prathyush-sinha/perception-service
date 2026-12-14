@@ -19,8 +19,9 @@ import io
 from pathlib import Path
 
 import pandas as pd
-from perception.data.classes import CLASS_TO_ID, CLASSES
 from pycocotools.coco import COCO
+
+from perception.data.classes import CLASS_TO_ID, CLASSES
 
 IMG_W, IMG_H = 1280, 720
 EVAL_BOX_COLS = ["image_name", "category", "x1", "y1", "x2", "y2", "occluded", "is_degenerate"]

@@ -14,8 +14,9 @@ The metric outdoor models were trained on Virtual KITTI 2 with a depth cap of
 
 from __future__ import annotations
 
+import itertools
 import time
-from typing import Callable, Sequence
+from collections.abc import Callable, Sequence
 
 import numpy as np
 import pandas as pd
@@ -145,12 +146,12 @@ def size_check(df: pd.DataFrame, category: str = "car", height_m: float = CAR_HE
     d["box_h"] = d["y2"] - d["y1"]
     d = d[d["box_h"] >= min_box_h]
     if len(d) < 3:
-        return {"category": category, "boxes": int(len(d))}
+        return {"category": category, "boxes": len(d)}
     f = d["dist_m"] * d["box_h"] / height_m
     q25, q50, q75 = np.percentile(f, [25, 50, 75])
     return {
         "category": category,
-        "boxes": int(len(d)),
+        "boxes": len(d),
         # Spearman = Pearson on ranks (no scipy needed)
         "spearman_dist_vs_inv_h": float(d["dist_m"].rank().corr((1.0 / d["box_h"]).rank())),
         "implied_focal_px_median": float(q50),
@@ -167,7 +168,7 @@ def agreement(ref: np.ndarray, other: np.ndarray) -> dict:
         return {"n": 0}
     ratio = np.maximum(other / ref, ref / other)
     return {
-        "n": int(len(ref)),
+        "n": len(ref),
         "abs_rel": float(np.mean(np.abs(other - ref) / ref)),
         "mae_m": float(np.mean(np.abs(other - ref))),
         "delta_1.25": float(np.mean(ratio < 1.25)),
@@ -176,7 +177,7 @@ def agreement(ref: np.ndarray, other: np.ndarray) -> dict:
 
 def distance_band(dist: pd.Series) -> pd.Series:
     labels = [f"{a:g}-{b:g} m" if np.isfinite(b) else f"{a:g}+ m"
-              for a, b in zip(DISTANCE_BANDS[:-1], DISTANCE_BANDS[1:])]
+              for a, b in itertools.pairwise(DISTANCE_BANDS)]
     return pd.cut(dist, DISTANCE_BANDS, labels=labels, right=False)
 
 

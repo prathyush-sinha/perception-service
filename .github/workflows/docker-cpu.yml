@@ -1,28 +1,98 @@
-# Phase 6, step 4: build the CPU serving image and smoke-test it (no model in CI yet;
-# step 7 adds the golden-clip regression gate with the real model).
+# Phase 6, steps 4 + 7: build the CPU serving image, smoke-test it, run the golden-clip
+# regression gate with the real model, and on main push the image to GHCR.
+# The model + 10 golden frames are never in git or in this public repo: CI downloads them
+# from the private Modal Volume `perception-serving` (made by `modal run modal_app/serve.py
+# --step golden`) with a Modal token in the repo secrets MODAL_TOKEN_ID / MODAL_TOKEN_SECRET.
+# Without the secrets (pull requests from forks) the model steps are skipped.
 name: docker-cpu
 
 on:
   push:
-    paths: ["src/**", "configs/serve/**", "deploy/docker/**", ".dockerignore",
+    paths: ["src/**", "configs/serve/**", "deploy/docker/**", ".dockerignore", "tests/golden/**",
             ".github/workflows/docker-cpu.yml"]
   pull_request:
-    paths: ["src/**", "configs/serve/**", "deploy/docker/**", ".dockerignore",
+    paths: ["src/**", "configs/serve/**", "deploy/docker/**", ".dockerignore", "tests/golden/**",
             ".github/workflows/docker-cpu.yml"]
   workflow_dispatch:
 
+permissions:
+  contents: read     # checkout
+  packages: write    # push to GHCR (main only)
+
+env:
+  GOLDEN_VOLUME: perception-serving
+  GOLDEN_ASSET: golden_ci/golden-ci-d1-v1.tar.gz
+  GOLDEN_EXPECTED: tests/golden/expected_d1_v1.json
+
 jobs:
-  build-and-smoke:
+  build-gate-push:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
       - name: Build CPU image
         run: |
           docker build -f deploy/docker/Dockerfile.cpu \
             --build-arg GIT_COMMIT=${{ github.sha }} -t perception-service:cpu .
           docker image ls perception-service:cpu
+
       - name: Smoke test (no model)
         env:
           EXPECT_COMMIT: ${{ github.sha }}
         run: bash deploy/docker/smoke.sh perception-service:cpu
+
+      - name: Check for the Modal token
+        id: modal
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+        run: |
+          if [ -n "$MODAL_TOKEN_ID" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::No Modal token (fork PR?): golden gate skipped"; fi
+
+      - name: Get model + golden frames (private Modal Volume)
+        if: steps.modal.outputs.ok == 'true'
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          pip install --quiet "modal>=1.7,<2"
+          mkdir -p /tmp/golden
+          modal volume get "$GOLDEN_VOLUME" "$GOLDEN_ASSET" /tmp/golden/asset.tar.gz
+          tar -xzf /tmp/golden/asset.tar.gz -C /tmp/golden
+          rm /tmp/golden/asset.tar.gz
+          ls -l /tmp/golden/model
+          ls /tmp/golden/frames
+
+      - name: Smoke test (model mounted)
+        if: steps.modal.outputs.ok == 'true'
+        env:
+          EXPECT_COMMIT: ${{ github.sha }}
+          WAIT_S: "300"
+        run: |
+          bash deploy/docker/smoke.sh perception-service:cpu /tmp/golden/model \
+            "$(ls /tmp/golden/frames/*.jpg | head -1)"
+
+      - name: Golden-clip gate
+        if: steps.modal.outputs.ok == 'true'
+        run: |
+          docker run --rm \
+            -v /tmp/golden/model:/models/d1_s42:ro \
+            -v /tmp/golden/frames:/golden:ro \
+            -v "$PWD/tests/golden:/expected:ro" \
+            perception-service:cpu \
+            python -m perception.serve.golden check --frames /golden \
+              --expected "/expected/$(basename "$GOLDEN_EXPECTED")"
+
+      - name: Push to GHCR (main only)
+        if: >-
+          github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+          && steps.modal.outputs.ok == 'true'
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/perception-service-cpu"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag perception-service:cpu "$IMAGE:${GITHUB_SHA::12}"
+          docker tag perception-service:cpu "$IMAGE:latest"
+          docker push "$IMAGE:${GITHUB_SHA::12}"
+          docker push "$IMAGE:latest"
+          echo "pushed $IMAGE:${GITHUB_SHA::12} and :latest" >> "$GITHUB_STEP_SUMMARY"

@@ -8,8 +8,13 @@ import pytest
 import torch
 from PIL import Image
 
-from perception.depth.evaluate import (compare_to_reference, d1_predict_fn, per_box_distances,
-                                       pipeline_latency, wide_table)
+from perception.depth.evaluate import (
+    compare_to_reference,
+    d1_predict_fn,
+    per_box_distances,
+    pipeline_latency,
+    wide_table,
+)
 from perception.models.detector import build_detector
 
 

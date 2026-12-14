@@ -33,7 +33,7 @@ def main() -> None:
     args = ap.parse_args()
 
     listing = subprocess.run(["rclone", "lsf", f"{args.remote}/data/images"],
-                             capture_output=True, text=True)
+                             check=False, capture_output=True, text=True)
     if "images_subset.zip" not in listing.stdout:
         raise SystemExit(f"rclone can't see {args.remote}/data/images/images_subset.zip:\n"
                          f"{listing.stderr or listing.stdout}")

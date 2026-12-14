@@ -43,9 +43,16 @@ def _r4(x):
 def calibration_report(gt_val, p_val, val_names, gt_test, p_test, test_names, fig_title: str):
     """Platt fit on all val (final calibrator) + temperature for reference; ECE on test.
     Also the val half check (fit on half A, report on half B), as in Phase 2."""
-    from perception.eval.calibration import (apply_platt, apply_temperature, ece, fit_platt,
-                                             fit_temperature, reliability_bins,
-                                             reliability_figure, split_names)
+    from perception.eval.calibration import (
+        apply_platt,
+        apply_temperature,
+        ece,
+        fit_platt,
+        fit_temperature,
+        reliability_bins,
+        reliability_figure,
+        split_names,
+    )
     from perception.eval.errors import classify_detections
 
     dv, _ = classify_detections(gt_val, p_val, val_names, CAL_MIN)
@@ -63,7 +70,7 @@ def calibration_report(gt_val, p_val, val_names, gt_test, p_test, test_names, fi
         "test_ece_raw": ece(dt["score"], dt["correct"]),
         "test_ece_temperature": ece(apply_temperature(dt["score"], T), dt["correct"]),
         "test_ece_platt": ece(apply_platt(dt["score"], a, b), dt["correct"]),
-        "test_detections": int(len(dt)),
+        "test_detections": len(dt),
     }
     per_class = {}
     for c in CLASSES:

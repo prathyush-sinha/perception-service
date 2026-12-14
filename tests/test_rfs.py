@@ -7,11 +7,16 @@ import math
 import pandas as pd
 import pytest
 from hydra import compose, initialize_config_dir
-from perception.data.rfs import (class_image_freq, class_repeat_factors, image_repeat_factors,
-                                 rfs_sampler)
+from torch.utils.data import WeightedRandomSampler
+
+from perception.data.rfs import (
+    class_image_freq,
+    class_repeat_factors,
+    image_repeat_factors,
+    rfs_sampler,
+)
 from perception.train.datamodule import BDDDataModule
 from perception.train.run import CONFIG_DIR
-from torch.utils.data import WeightedRandomSampler
 
 
 def _boxes():
@@ -77,7 +82,7 @@ def test_a2_config():
 
 
 def test_datamodule_uses_sampler_only_with_rfs(fake_project):
-    tmp_path, splits, man, img_dir = fake_project
+    _, splits, man, img_dir = fake_project
     with initialize_config_dir(config_dir=CONFIG_DIR, version_base="1.3"):
         base = ["data.input_size=[128,72]", "data.batch_size=2", "data.num_workers=0",
                 f"paths.manifest={man}", f"paths.splits={splits}", f"paths.images_dir={img_dir}"]
@@ -88,7 +93,7 @@ def test_datamodule_uses_sampler_only_with_rfs(fake_project):
     loader = dm.train_dataloader()
     assert isinstance(loader.sampler, WeightedRandomSampler)
     assert len(loader.sampler) == len(dm.train_ds)
-    imgs, targets = next(iter(loader))
+    imgs, _targets = next(iter(loader))
     assert len(imgs) == 2
 
     dm_b1 = BDDDataModule(cfg_b1.data, cfg_b1.paths, seed=42)

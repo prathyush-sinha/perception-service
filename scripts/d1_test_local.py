@@ -39,6 +39,7 @@ def main() -> None:
     os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [str(SRC), os.environ.get("PYTHONPATH")]))
 
     import pandas as pd
+
     from perception.eval.final_test import final_test_report, headline
 
     drive = Path(args.drive)

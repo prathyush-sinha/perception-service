@@ -9,9 +9,17 @@ import pytest
 import torch
 from PIL import Image
 
-from perception.depth.pseudo_labels import (make_shard, run_shards, save_shard, shard_names,
-                                            shard_ok, shard_path, shard_stats, shards_todo,
-                                            write_meta)
+from perception.depth.pseudo_labels import (
+    make_shard,
+    run_shards,
+    save_shard,
+    shard_names,
+    shard_ok,
+    shard_path,
+    shard_stats,
+    shards_todo,
+    write_meta,
+)
 from perception.depth.teacher import predict_depth
 
 HW = (9, 16)

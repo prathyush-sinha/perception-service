@@ -13,9 +13,10 @@ import io
 
 import numpy as np
 import pandas as pd
+from pycocotools.cocoeval import COCOeval
+
 from perception.data.classes import CLASS_TO_ID, CLASSES
 from perception.eval.coco import build_coco_gt, detections_to_coco
-from pycocotools.cocoeval import COCOeval
 
 SUMMARY_KEYS = ["mAP", "mAP50", "mAP75", "mAP_small", "mAP_medium", "mAP_large"]
 _STATS_INDEX = {"mAP": 0, "mAP50": 1, "mAP75": 2, "mAP_small": 3, "mAP_medium": 4,

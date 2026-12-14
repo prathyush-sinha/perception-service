@@ -12,7 +12,7 @@ with `run_shards` (resumable) and read with `DepthStore`.
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
@@ -89,8 +89,13 @@ def make_maps(out_dir, names: list[str], images_dir, load_predict: Callable[[], 
     """Depth maps of one model for `names`, as resumable shards in `out_dir` (Drive), then
     joined into a local store. `load_predict()` -> (predict(list_of_PIL), cleanup()); it is
     only called if some shards are missing. Returns a DepthStore."""
-    from perception.depth.pseudo_labels import (LABEL_HW, run_shards, shard_names, shards_todo,
-                                                write_meta)
+    from perception.depth.pseudo_labels import (
+        LABEL_HW,
+        run_shards,
+        shard_names,
+        shards_todo,
+        write_meta,
+    )
     from perception.depth.store import DepthStore, build_local_store
 
     shards = shard_names(names, shard_size)

@@ -197,8 +197,8 @@ def summary(frames, boxes, videos, checks) -> dict:
                                        boxes=("boxes", "sum"), tracks=("tracks", "sum"))
     mix = pd.crosstab(videos["set"], videos["timeofday"])
     return {
-        "videos": int(frames["video"].nunique()), "frames": int(len(frames)),
-        "boxes_all": int(len(boxes)), "boxes_ours": int(len(ours)),
+        "videos": int(frames["video"].nunique()), "frames": len(frames),
+        "boxes_all": len(boxes), "boxes_ours": len(ours),
         "crowd": int(boxes["crowd"].sum()), "ignore": int(boxes["ignore"].sum()),
         "train_boxes_as_ignore": int((boxes["bdd_category"] == "train").sum()),
         "boxes_by_class": {str(k): int(v) for k, v in ours["category"].value_counts().items()},

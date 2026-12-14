@@ -48,7 +48,7 @@ def load_tensorrt_libs() -> list[str]:
     files loaded (empty if the wheel is not installed)."""
     loaded = []
     try:
-        import tensorrt_libs  # noqa: F401  (the wheel's package)
+        import tensorrt_libs
         roots = list(tensorrt_libs.__path__)
     except ImportError:
         return loaded
@@ -68,7 +68,7 @@ def ort_cuda_build_major() -> int | None:
     info = ""
     try:
         info = ort.capi._pybind_state.get_build_info()
-    except Exception:
+    except Exception:  # noqa: BLE001, S110 (old builds lack this call)
         pass
     for part in info.replace(",", " ").split():
         if part.startswith("cuda_version="):
@@ -145,8 +145,13 @@ def quantize_int8(fp32_path: str | Path, out_path: str | Path, images_dir: str |
     Written to a temp name, then renamed. Returns a small report."""
     import inspect
 
-    from onnxruntime.quantization import CalibrationDataReader, CalibrationMethod, QuantFormat, \
-        QuantType, quantize_static
+    from onnxruntime.quantization import (
+        CalibrationDataReader,
+        CalibrationMethod,
+        QuantFormat,
+        QuantType,
+        quantize_static,
+    )
 
     class _Reader(ImageCalibrationReader, CalibrationDataReader):
         pass

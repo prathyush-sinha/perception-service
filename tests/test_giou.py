@@ -5,12 +5,13 @@ from __future__ import annotations
 import pytest
 import torch
 from hydra import compose, initialize_config_dir
-from perception.models.detector import build_detector
-from perception.models.giou import GIoURoIHeads, decode_unit, giou_fastrcnn_loss
-from perception.train.run import CONFIG_DIR
 from torchvision.models.detection._utils import BoxCoder
 from torchvision.models.detection.roi_heads import RoIHeads, fastrcnn_loss
 from torchvision.ops import generalized_box_iou_loss
+
+from perception.models.detector import build_detector
+from perception.models.giou import GIoURoIHeads, decode_unit, giou_fastrcnn_loss
+from perception.train.run import CONFIG_DIR
 
 W = (10.0, 10.0, 5.0, 5.0)
 

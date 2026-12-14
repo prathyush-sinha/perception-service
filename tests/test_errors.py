@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from perception.data.classes import CLASS_TO_ID
 from PIL import Image
 
+from perception.data.classes import CLASS_TO_ID
 from perception.eval.errors import classify_detections, error_counts, iou_matrix
 from perception.eval.gallery import gallery_figure, missed_figure
 

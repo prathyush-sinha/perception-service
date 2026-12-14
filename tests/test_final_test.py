@@ -7,6 +7,7 @@ import json
 import numpy as np
 import pandas as pd
 import pytest
+
 from perception.data.classes import CLASS_TO_ID
 from perception.eval.coco import load_eval_boxes
 from perception.eval.final_test import HANDOFF, KEYS, final_test_report, headline
@@ -113,7 +114,7 @@ def test_d1_test_local_script(drive):
     script = Path(__file__).resolve().parents[1] / "scripts/d1_test_local.py"
     r = subprocess.run([sys.executable, str(script), "--drive", str(tmp_path), "--splits",
                         str(splits), "--manifest", str(man), "--jobs", "2"],
-                       capture_output=True, text=True, timeout=600)
+                       check=False, capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stderr[-2000:]
     assert "test mAP: B2" in r.stdout
     assert (tmp_path / "handoff/phase4/d1/d1_test_report.json").exists()

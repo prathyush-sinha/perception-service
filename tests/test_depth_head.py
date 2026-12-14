@@ -14,8 +14,7 @@ from hydra import compose, initialize_config_dir
 from perception.data.dataset import BDDDetection
 from perception.depth.pseudo_labels import save_shard, write_meta
 from perception.depth.store import DepthStore, build_local_store, write_store_for_tests
-from perception.models.depth_head import (DepthHead, add_box_distances, depth_metric_sums,
-                                          silog_loss)
+from perception.models.depth_head import DepthHead, add_box_distances, depth_metric_sums, silog_loss
 from perception.models.detector import build_detector
 from perception.train.run import CONFIG_DIR, train
 from perception.train.tracking import saved_run_id
@@ -52,7 +51,7 @@ def test_build_local_store_count_mismatch(tmp_path):
 # ---------- dataset ----------
 
 def test_dataset_depth_target_flips_with_image(fake_project, tmp_path):
-    _, _, man, img_dir = fake_project
+    _, _, _, img_dir = fake_project
     d = np.ones(HW, np.float32)
     d[:, HW[1] // 2:] = 2.0                          # left 1 m, right 2 m
     store = DepthStore(write_store_for_tests(tmp_path / "s.npy", {"img0": d}))

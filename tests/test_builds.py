@@ -11,7 +11,7 @@ from PIL import Image
 onnx = pytest.importorskip("onnx")
 pytest.importorskip("onnxruntime")
 
-from perception.export.builds import (  # noqa: E402
+from perception.export.builds import (
     ImageCalibrationReader,
     build_table,
     load_rows,
@@ -24,8 +24,8 @@ from perception.export.builds import (  # noqa: E402
     score_build,
     torch_runner,
 )
-from perception.export.onnx_export import export_onnx, ort_session  # noqa: E402
-from perception.models.detector import build_detector  # noqa: E402
+from perception.export.onnx_export import export_onnx, ort_session
+from perception.models.detector import build_detector
 
 HW = (192, 320)
 
@@ -176,10 +176,17 @@ def test_cpu_session_runs_int8_copy(setup):
 
 
 def test_pipeline_serial_and_overlapped_match(setup):
-    import io
 
-    from perception.export.pipeline import (STAGES, Pipeline, add_totals, decode_jpeg,
-                                            pick_videos, run_overlapped, run_serial, summarize)
+    from perception.export.pipeline import (
+        STAGES,
+        Pipeline,
+        add_totals,
+        decode_jpeg,
+        pick_videos,
+        run_overlapped,
+        run_serial,
+        summarize,
+    )
     from perception.export.trunk import HybridRunner, export_trunk
     from perception.track.bytetrack import TrackerConfig
 

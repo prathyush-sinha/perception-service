@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import zipfile
 
-import numpy as np
 import pandas as pd
 import pytest
 import torch
@@ -14,7 +13,11 @@ from PIL import Image
 from perception.data.classes import CLASS_TO_ID, CLASSES, NUM_CLASSES_WITH_BG
 from perception.data.dataset import BDDDetection, collate_fn, filter_boxes, load_split_names
 from perception.data.image_subset import (
-    build_subset_zip, index_source_zip, needed_images, verify_zip, write_index,
+    build_subset_zip,
+    index_source_zip,
+    needed_images,
+    verify_zip,
+    write_index,
 )
 
 W0, H0 = 1280, 720

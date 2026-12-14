@@ -152,3 +152,14 @@ modal run modal_app/serve.py --step load     # ~25 min: REST 1/2/4/8 users, then
 Locust runs headless in a Modal CPU container (`deploy/load/locustfile.py`), 2 min per level,
 against the deployed endpoint (1 T4). Output: `reports/load_test.json` (one row per level) and
 `reports/locust/` (Locust CSV + HTML per level). Smaller run: `--modes stream --levels 1,4 --run-s 60`.
+
+## Golden outputs for the CI gate (Phase 6, step 7)
+
+    modal run modal_app/serve.py --step golden
+
+Runs in the CPU serving image (built on Modal from `deploy/docker/Dockerfile.cpu`, same as CI),
+4 CPUs, a few minutes. Uses the bundle and golden clip already in the Volume (`--step setup`).
+Writes `tests/golden/expected_d1_v1.json` (commit it) and keeps the CI asset
+(`golden_ci/golden-ci-d1-v1.tar.gz`: model + 10 frames) in the Volume, where CI downloads it
+with a Modal token (GitHub secrets; the repo is public, so the asset never goes to GitHub).
+It also runs the check a second time and fails if the two runs differ.

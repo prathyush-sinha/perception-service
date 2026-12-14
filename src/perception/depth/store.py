@@ -33,9 +33,9 @@ def build_local_store(shards_dir: str | Path, out_path: str | Path, workers: int
     n, hw = int(meta["images"]), tuple(meta["label_hw"])
     out_path = Path(out_path)
     names_path = out_path.with_suffix(".names.json")
-    if out_path.exists() and names_path.exists():
-        if len(json.loads(names_path.read_text())) == n:
-            return out_path
+    if (out_path.exists() and names_path.exists()
+            and len(json.loads(names_path.read_text())) == n):
+        return out_path
     out_path.parent.mkdir(parents=True, exist_ok=True)
     names_path.unlink(missing_ok=True)
 
@@ -94,4 +94,4 @@ def write_store_for_tests(path: str | Path, maps: dict[str, np.ndarray]) -> Path
     return path
 
 
-__all__ = ["DepthStore", "build_local_store", "write_store_for_tests", "LABEL_HW", "MAX_DEPTH_M"]
+__all__ = ["LABEL_HW", "MAX_DEPTH_M", "DepthStore", "build_local_store", "write_store_for_tests"]

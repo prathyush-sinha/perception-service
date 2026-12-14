@@ -14,7 +14,10 @@ import pandas as pd
 import yaml
 
 from perception.data.hard_cases import (
-    TAGS, make_hard_cases, per_image_box_stats, small_object_p90, tag_summary,
+    make_hard_cases,
+    per_image_box_stats,
+    small_object_p90,
+    tag_summary,
 )
 from perception.data.splits import make_splits
 

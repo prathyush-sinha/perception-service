@@ -6,10 +6,11 @@ from collections.abc import Callable
 
 import pandas as pd
 import torch
+from torch.utils.data import DataLoader
+
 from perception.data.dataset import BDDDetection, collate_fn
 from perception.eval.coco import IMG_H, IMG_W
 from perception.eval.predictions import MAX_DETS, outputs_to_frame
-from torch.utils.data import DataLoader
 
 
 @torch.inference_mode()

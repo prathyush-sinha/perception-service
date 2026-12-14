@@ -7,8 +7,8 @@ import math
 import pandas as pd
 import pytest
 import torch
-from perception.data.classes import CLASS_TO_ID
 
+from perception.data.classes import CLASS_TO_ID
 from perception.eval.metrics import bootstrap_ci, evaluate
 from perception.eval.predictions import (
     empty_predictions,

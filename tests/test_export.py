@@ -11,7 +11,7 @@ from PIL import Image
 onnx = pytest.importorskip("onnx")
 pytest.importorskip("onnxruntime")
 
-from perception.export.onnx_export import (  # noqa: E402
+from perception.export.onnx_export import (
     compare_outputs,
     export_onnx,
     load_image,
@@ -23,7 +23,7 @@ from perception.export.onnx_export import (  # noqa: E402
     run_torch,
     summarize_parity,
 )
-from perception.models.detector import build_detector  # noqa: E402
+from perception.models.detector import build_detector
 
 HW = (192, 320)   # small input keeps the test fast; D1 is (720, 1280)
 
