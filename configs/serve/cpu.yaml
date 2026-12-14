@@ -1,0 +1,31 @@
+# Serving config (Phase 6). DECISIONS.md "Phase 5 serving stack".
+# Paths in `files` are relative to `model_dir` (mounted into the container, never in the image).
+# Env overrides: PERCEPTION_MODEL_DIR, PERCEPTION_BACKEND.
+model_name: d1_s42
+backend: onnx_cpu            # CPU image: CI, laptop checks (about 2.7 s per frame)
+model_dir: /models/d1_s42
+files:
+  ckpt: best.ckpt                      # PyTorch heads (Lightning checkpoint)
+  trunk_onnx: d1_s42_trunk_fp32.onnx   # TensorRT trunk (engine built at start, cached)
+  onnx: d1_s42_fp32.onnx               # full graph, CPU backend only
+  trt_cache: trt_cache                 # TensorRT engine cache (keep on a volume)
+  model_card: model_card.json          # written by the registry step; /version reads it
+input_wh: [1280, 720]        # the model's fixed input; other sizes are resized, boxes scaled back
+platt: {a: 0.951, b: -1.474}
+score_min: 0.05              # raw score kept for the tracker (as in Phase 5)
+min_confidence: 0.5          # /predict default: Platt score shown to the client
+cpu_threads: null            # onnx_cpu intra-op threads (null = ONNX Runtime default)
+warmup_frames: 3
+# ByteTrack, Phase 5 step 4 best (experiments/track_best.json "byte")
+tracker:
+  track_thresh: 0.4
+  low_thresh: 0.05
+  new_track_margin: 0.1
+  match_iou: 0.05
+  low_match_iou: 0.5
+  new_match_iou: 0.3
+  track_buffer: 3
+  fuse_score: true
+  second_stage: true
+  kalman: true
+  output_kalman_box: false

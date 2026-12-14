@@ -49,6 +49,7 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 5 step 1 done 2026-12-13: labels = MASA copy of BDD MOT 2020 val (`data/raw/mot/`), 200 videos, 39,973 frames; 10/10 checks; split 50 tune / 150 report; 0 videos in our train/val; `reports/mot_data_summary.json`.
 - Phase 5 step 5 done 2026-12-13: ONNX parity passes (mAP 0.4151 both); fp32 T4 batch 1: PyTorch 181 ms, ORT 186 ms. Next: step 6 (fp16 / INT8 builds).
 - Phase 5 steps 2-4, 6, 7 done 2026-12-14: detections cached (200 videos); ByteTrack vs IoU-only on 150 report videos HOTA 0.514 vs 0.502 (+0.012, clear), IDF1 0.590 vs 0.569; full-graph TensorRT failed, TensorRT trunk fp16 + PyTorch fp16 heads = build to serve (56.6 ms model, mAP −0.0007); CPU INT8 (CPU style) 1.4 s/frame, not viable for live video; end to end 14.9 FPS on a T4. **Phase 5 DONE** (`reports/phase5_summary.md`). Serving stack in DECISIONS "Phase 5 serving stack". Next: plan the next phase (plan doc week 7).
+- Phase 6 (serving, plan doc week 7 + MLflow model registry) agreed 2026-12-14. Airflow and the promotion gate (week 8) = Phase 7.
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -94,3 +95,14 @@ GPU steps: Colab T4 (inference only). CPU-heavy steps: laptop script, 16 cores. 
 5. (done) ONNX export (detections + depth map, 1280×720) + parity check vs PyTorch on 200 val images (Colab T4, `notebooks/19_onnx_export.ipynb`)
 6. (done) Builds: PyTorch fp32 / fp16, ORT CUDA fp32, TensorRT trunk fp16 / INT8 (full-graph TensorRT failed; heads in PyTorch fp16; INT8 calibrated on 200 train images): val mAP, depth δ1, p50/p95 latency (T4, `notebooks/20_builds.ipynb`); serve = TensorRT trunk fp16 (56.6 ms p50); laptop CPU (`scripts/cpu_builds_local.py`): CPU-style INT8 1.4 s vs fp32 2.7 s per frame, CPU not viable for live video
 7. (done) End-to-end FPS (model + tracker, `notebooks/22_end_to_end.ipynb`): 14.9 FPS on a T4 (heads = bottleneck), `reports/phase5_summary.md`, DECISIONS rows
+
+## Phase 6 plan (serving, plan doc week 7 + model registry)
+No Docker Desktop on the laptop: images are built on GitHub Actions (CPU) and Modal (GPU). GPU service = Modal T4 web endpoint.
+1. Serving core (`src/perception/serve/`): engine around the served stack (GPU: TensorRT trunk + PyTorch fp16 heads; CPU: full-graph ONNX for tests and CI), Platt, distances; output per object [track_id, class, bbox, confidence, est_distance_m]; tests with a fake model
+2. FastAPI app: POST `/predict` (image), WebSocket `/stream` (video, one ByteTrack per connection), `/health`, `/ready`, `/version`; TestClient tests
+3. MLflow registry: register D1 s42 (metrics + lineage: git commit, data version, Platt, tracker settings) on the Neon MLflow, alias `production`; a model card file that `/version` reads
+4. Docker: GPU image + small CPU image; model files mounted, not in the image
+5. GPU service on a Modal T4 web endpoint from the GPU image; TensorRT engine cache on a Modal Volume; FPS check vs notebook 22
+6. Locust (laptop) vs the Modal URL: 1/2/4/8 users, p50/p95, requests/s, errors; a server timing header splits network time from model time
+7. GitHub Actions: ruff, pytest, golden-clip regression gate (CPU ONNX, ~10 frames vs stored outputs); CD: build + push the image to GHCR (where CI gets the model file: decided at this step)
+8. `reports/phase6_summary.md` + DECISIONS rows
