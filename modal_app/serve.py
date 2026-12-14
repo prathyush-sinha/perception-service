@@ -152,25 +152,29 @@ gpu_image = (
     .env({"GIT_COMMIT": _git_commit(), "MLFLOW_DISABLE_TELEMETRY": "true"})
 )
 
-# Small CPU image for setup and check (no torch).
-tool_image = (
+# Small CPU images for setup, check and Locust (no torch). Modal needs the local files
+# (`add_local_*`) to come last, after every build step.
+tool_base = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("rclone")
     .pip_install("mlflow>=2.16", "psycopg[binary]>=3.1", "pyyaml>=6", "numpy", "pandas>=2.0",
                  "httpx>=0.27", "websockets>=14")
     .env({"PYTHONPATH": f"{REPO}/src", "MLFLOW_DISABLE_AGENT_HINT": "1",
           "MLFLOW_DISABLE_TELEMETRY": "true"})
-    .add_local_dir(LOCAL_REPO / "src", f"{REPO}/src", ignore=["**/__pycache__"])
-    .add_local_file(LOCAL_REPO / "experiments/mot_split.csv", f"{REPO}/experiments/mot_split.csv")
 )
 
 
-# Locust (step 6): tool image + locust, websocket-client and the locustfile.
-load_image = (
-    tool_image.pip_install("locust>=2.30", "websocket-client>=1.8")
-    .add_local_file(LOCAL_REPO / "deploy/load/locustfile.py", f"{REPO}/deploy/load/locustfile.py")
-)
+def _with_repo_files(image: modal.Image) -> modal.Image:
+    return (image.add_local_dir(LOCAL_REPO / "src", f"{REPO}/src", ignore=["**/__pycache__"])
+            .add_local_file(LOCAL_REPO / "experiments/mot_split.csv",
+                            f"{REPO}/experiments/mot_split.csv"))
 
+
+tool_image = _with_repo_files(tool_base)
+# Locust (step 6): + locust, websocket-client and the locustfile.
+load_image = _with_repo_files(
+    tool_base.pip_install("locust>=2.30", "websocket-client>=1.8")
+).add_local_file(LOCAL_REPO / "deploy/load/locustfile.py", f"{REPO}/deploy/load/locustfile.py")
 
 def _rclone(src: str, dst: str, extra: list[str] = ()) -> None:
     conf = Path.home() / ".config/rclone/rclone.conf"
