@@ -1,0 +1,15 @@
+{
+ "videos": 200,
+ "frames_with_boxes": 39784,
+ "frames": 39973,
+ "boxes": 1437536,
+ "boxes_per_frame_mean": 35.962674805493705,
+ "boxes_by_score": {
+  ">=0.05": 902035,
+  ">=0.1": 702514,
+  ">=0.3": 474868,
+  ">=0.5": 383948
+ },
+ "distance_m_median": 54.2791748046875,
+ "gpu": "Tesla T4"
+}

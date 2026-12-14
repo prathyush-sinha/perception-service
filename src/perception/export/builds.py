@@ -135,11 +135,13 @@ def quantize_int8(fp32_path: str | Path, out_path: str | Path, images_dir: str |
                   names: list[str], method: str = "percentile", percentile: float = 99.999,
                   providers: list[str] | None = None,
                   exclude_patterns: list[str] = INT8_EXCLUDE_PATTERNS,
-                  cache_path: str | Path | None = None) -> dict:
+                  cache_path: str | Path | None = None, cpu_style: bool = False) -> dict:
     """INT8 QDQ copy of the ONNX file: Conv weights per channel, activations per tensor,
     both symmetric (what TensorRT wants). Scales come from `names` (calibration images),
     one image at a time. `cache_path` (JSON) keeps the computed ranges: if it exists,
     calibration is skipped (needs an onnxruntime that has `calibration_cache_path`).
+    `cpu_style`: activations uint8 with a zero point (asymmetric), the layout ONNX Runtime's
+    x86 CPU int8 kernels are fastest with (TensorRT needs the default symmetric int8).
     Written to a temp name, then renamed. Returns a small report."""
     import inspect
 
@@ -161,17 +163,63 @@ def quantize_int8(fp32_path: str | Path, out_path: str | Path, images_dir: str |
     t0 = time.time()
     quantize_static(
         str(fp32_path), str(tmp), _Reader(images_dir, names), quant_format=QuantFormat.QDQ,
-        op_types_to_quantize=INT8_OP_TYPES, per_channel=True, activation_type=QuantType.QInt8,
+        op_types_to_quantize=INT8_OP_TYPES, per_channel=True,
+        activation_type=QuantType.QUInt8 if cpu_style else QuantType.QInt8,
         weight_type=QuantType.QInt8, nodes_to_exclude=exclude, calibrate_method=methods[method],
         calibration_providers=providers,
-        extra_options={"ActivationSymmetric": True, "WeightSymmetric": True,
+        extra_options={"ActivationSymmetric": not cpu_style, "WeightSymmetric": True,
                        "CalibPercentile": percentile, "CalibMovingAverage": False,
                        "CalibStridedMinMax": 1},   # one image per pass (any method)
         **kwargs)
     tmp.replace(out_path)
     return {"method": method, "percentile": percentile if method == "percentile" else None,
             "calibration_images": len(names), "op_types": INT8_OP_TYPES, "excluded_nodes": exclude,
+            "activations": "uint8 asymmetric" if cpu_style else "int8 symmetric",
             "seconds": round(time.time() - t0, 1)}
+
+
+# ---------------------------------------------------------------- CPU builds (laptop)
+
+def cpu_session(path: str | Path, threads: int | None = None):
+    """ONNX Runtime CPU session, all graph optimizations (QDQ Conv -> int8 Conv kernels).
+    `threads` = intra-op threads (None = ONNX Runtime default, one per physical core)."""
+    import onnxruntime as ort
+
+    so = ort.SessionOptions()
+    so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+    if threads:
+        so.intra_op_num_threads = threads
+    return ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
+
+
+def sample_names(names: list[str], n: int, seed: int = 0) -> list[str]:
+    """`n` names drawn without replacement (seeded), sorted; all if n >= len(names)."""
+    if n >= len(names):
+        return sorted(names)
+    return sorted(np.random.default_rng(seed).choice(sorted(names), n, replace=False).tolist())
+
+
+def extract_images(zip_path: str | Path, names: list[str], out_dir: str | Path,
+                   arc_dir: str = "images") -> int:
+    """Copy `<arc_dir>/<name>.jpg` from the image zip to `<out_dir>/<name>.jpg`
+    (files already there are skipped; temp name, then rename). Returns the number copied."""
+    import zipfile
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    todo = [n for n in names if not (out_dir / f"{n}.jpg").exists()]
+    if not todo:
+        return 0
+    with zipfile.ZipFile(zip_path) as zf:
+        members = set(zf.namelist())
+        missing = [n for n in todo if f"{arc_dir}/{n}.jpg" not in members]
+        if missing:
+            raise FileNotFoundError(f"{len(missing)} images not in {zip_path}, e.g. {missing[:3]}")
+        for n in todo:
+            tmp = out_dir / f"{n}.jpg.tmp"
+            tmp.write_bytes(zf.read(f"{arc_dir}/{n}.jpg"))
+            tmp.replace(out_dir / f"{n}.jpg")
+    return len(todo)
 
 
 # ---------------------------------------------------------------- runners and scoring

@@ -1,0 +1,97 @@
+{
+ "gpu": "Tesla T4",
+ "torch": "2.14.1+cu130",
+ "onnxruntime": "1.32.0",
+ "tensorrt_libs": [
+  "libnvinfer.so.10",
+  "libnvinfer_plugin.so.10",
+  "libnvonnxparser.so.10"
+ ],
+ "images": 2500,
+ "batch": 1,
+ "int8": {
+  "method": "percentile",
+  "percentile": 99.999,
+  "calibration_images": 200,
+  "op_types": [
+   "Conv"
+  ],
+  "excluded_nodes": [
+   "/depth_head/out/Conv"
+  ],
+  "seconds": 1040.1
+ },
+ "table": {
+  "pytorch_fp32": {
+   "mAP": 0.3566841248,
+   "mAP50": 0.6260965751,
+   "mAP_small": 0.1381203369,
+   "d_mAP_vs_ort_cuda_fp32": -1.5102e-06,
+   "depth_delta1_vs_fp32": null,
+   "depth_absrel_vs_fp32": null,
+   "p50_ms": 172.0470090002,
+   "p95_ms": 176.3097473498,
+   "fps_p50": 5.8123649217,
+   "speedup_vs_ort_cuda_fp32": 1.0212828315,
+   "map_ok": true,
+   "under_target": false
+  },
+  "pytorch_fp16": {
+   "mAP": 0.3561650408,
+   "mAP50": 0.6249603792,
+   "mAP_small": 0.1389915174,
+   "d_mAP_vs_ort_cuda_fp32": -0.0005205942,
+   "depth_delta1_vs_fp32": 1.0,
+   "depth_absrel_vs_fp32": 0.0009959071,
+   "p50_ms": 76.7133869999,
+   "p95_ms": 79.6345481503,
+   "fps_p50": 13.0355344629,
+   "speedup_vs_ort_cuda_fp32": 2.2904562472,
+   "map_ok": true,
+   "under_target": false
+  },
+  "ort_cuda_fp32": {
+   "mAP": 0.356685635,
+   "mAP50": 0.626097178,
+   "mAP_small": 0.1381203134,
+   "d_mAP_vs_ort_cuda_fp32": 0.0,
+   "depth_delta1_vs_fp32": 1.0,
+   "depth_absrel_vs_fp32": 0.000176853,
+   "p50_ms": 175.7086564999,
+   "p95_ms": 178.9710592999,
+   "fps_p50": 5.6912392361,
+   "speedup_vs_ort_cuda_fp32": 1.0,
+   "map_ok": true,
+   "under_target": false
+  },
+  "trt_trunk_fp16": {
+   "mAP": 0.355990613,
+   "mAP50": 0.6246516034,
+   "mAP_small": 0.1385719949,
+   "d_mAP_vs_ort_cuda_fp32": -0.000695022,
+   "depth_delta1_vs_fp32": 1.0,
+   "depth_absrel_vs_fp32": 0.0010695637,
+   "p50_ms": 56.584347,
+   "p95_ms": 59.4862253501,
+   "fps_p50": 17.6727320013,
+   "speedup_vs_ort_cuda_fp32": 3.1052519966,
+   "map_ok": true,
+   "under_target": false
+  },
+  "trt_trunk_int8": {
+   "mAP": 0.355197623,
+   "mAP50": 0.6231377305,
+   "mAP_small": 0.1381862419,
+   "d_mAP_vs_ort_cuda_fp32": -0.001488012,
+   "depth_delta1_vs_fp32": 0.9966310556,
+   "depth_absrel_vs_fp32": 0.025997162,
+   "p50_ms": 53.3740770002,
+   "p95_ms": 56.2590734002,
+   "fps_p50": 18.735686989,
+   "speedup_vs_ort_cuda_fp32": 3.2920223894,
+   "map_ok": true,
+   "under_target": false
+  }
+ },
+ "failed": {}
+}

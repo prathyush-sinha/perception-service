@@ -139,3 +139,37 @@ def test_load_failures(tmp_path):
     (tmp_path / "pytorch_fp32" / "failed.txt").write_text("old")
     (tmp_path / "pytorch_fp32" / "row.json").write_text("{}")      # re-run succeeded
     assert load_failures(tmp_path) == {"ort_trt_fp16": "Segmentation fault"}
+
+
+def test_sample_names_and_extract_images(tmp_path):
+    import zipfile
+
+    from perception.export.builds import extract_images, sample_names
+
+    names = [f"img{i:03d}" for i in range(20)]
+    a, b = sample_names(names, 5, seed=0), sample_names(names, 5, seed=0)
+    assert a == b and len(a) == 5 and a == sorted(a) and set(a) <= set(names)
+    assert sample_names(names, 50) == sorted(names)
+    zp = tmp_path / "imgs.zip"
+    with zipfile.ZipFile(zp, "w") as zf:
+        for n in names:
+            zf.writestr(f"images/{n}.jpg", n.encode())
+    out = tmp_path / "out"
+    assert extract_images(zp, a, out) == 5
+    assert extract_images(zp, a, out) == 0           # already there: skipped
+    assert (out / f"{a[0]}.jpg").read_bytes() == a[0].encode()
+    assert not list(out.glob("*.tmp"))
+    with pytest.raises(FileNotFoundError):
+        extract_images(zp, ["nope"], out)
+
+
+def test_cpu_session_runs_int8_copy(setup):
+    from perception.export.builds import cpu_session
+
+    _, _, imgs, names, d = setup
+    if not (d / "int8.onnx").exists():
+        quantize_int8(d / "fp32.onnx", d / "int8.onnx", imgs, names[:2], method="minmax",
+                      providers=["CPUExecutionProvider"])
+    res = run_build(ort_runner(cpu_session(d / "int8.onnx", threads=2)), imgs, names, warmup=1,
+                    progress=False)
+    assert len(res["ms"]) == 3 and set(res["preds"].columns) >= {"image_name", "score"}
