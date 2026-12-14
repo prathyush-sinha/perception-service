@@ -50,6 +50,7 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 5 step 5 done 2026-12-13: ONNX parity passes (mAP 0.4151 both); fp32 T4 batch 1: PyTorch 181 ms, ORT 186 ms. Next: step 6 (fp16 / INT8 builds).
 - Phase 5 steps 2-4, 6, 7 done 2026-12-14: detections cached (200 videos); ByteTrack vs IoU-only on 150 report videos HOTA 0.514 vs 0.502 (+0.012, clear), IDF1 0.590 vs 0.569; full-graph TensorRT failed, TensorRT trunk fp16 + PyTorch fp16 heads = build to serve (56.6 ms model, mAP −0.0007); CPU INT8 (CPU style) 1.4 s/frame, not viable for live video; end to end 14.9 FPS on a T4. **Phase 5 DONE** (`reports/phase5_summary.md`). Serving stack in DECISIONS "Phase 5 serving stack". Next: plan the next phase (plan doc week 7).
 - Phase 6 (serving, plan doc week 7 + MLflow model registry) agreed 2026-12-14. Airflow and the promotion gate (week 8) = Phase 7.
+- Phase 6 done 2026-12-14: FastAPI service, MLflow registry (`perception-d1` v1 @ `production`), Docker (CPU on GHCR, GPU on Modal), Modal T4 endpoint (server p50 63.7 ms), Locust (~14 frames/s = 2 live streams per T4), CI/CD with a golden-clip gate. The repo is public: never commit weights, data or secrets; CI gets the model from the Modal Volume. **Phase 6 DONE** (`reports/phase6_summary.md`). Next: plan Phase 7 (plan doc week 8: Airflow, promotion gate).
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -104,5 +105,5 @@ No Docker Desktop on the laptop: images are built on GitHub Actions (CPU) and Mo
 4. (done) Docker: GPU image + small CPU image; model files mounted, not in the image
 5. (done, server p50 63.7 ms) GPU service on a Modal T4 web endpoint from the GPU image; TensorRT engine cache on a Modal Volume; FPS check vs notebook 22
 6. (done, ~14 frames/s per T4, 2 live 5 FPS streams) Locust (in a Modal CPU container) vs the Modal URL: 1/2/4/8 users, p50/p95, requests/s, errors; a server timing header splits network time from model time
-7. GitHub Actions: ruff, pytest, golden-clip regression gate (CPU ONNX, ~10 frames vs stored outputs); CD: build + push the image to GHCR (where CI gets the model file: decided at this step)
-8. `reports/phase6_summary.md` + DECISIONS rows
+7. (done, commit b0c0994) GitHub Actions: ruff, pytest, golden-clip regression gate (CPU ONNX, 10 frames vs `tests/golden/expected_d1_v1.json`); CD: push the CPU image to GHCR; model + frames for CI come from the private Modal Volume (repo is public)
+8. (done) `reports/phase6_summary.md`, recruiter `README.md`, DECISIONS rows
