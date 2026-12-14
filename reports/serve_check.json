@@ -1,0 +1,94 @@
+{
+ "url": "https://psinha--perception-serve-web.us-east.modal.run",
+ "golden": {
+  "video": "b1cac6a7-04e33135",
+  "frames": 106,
+  "set": "tune",
+  "daynight": "day",
+  "source": "data/raw/mot/images20-track-val-1.zip"
+ },
+ "ready_after_s": 0.2,
+ "ready": {
+  "ready": true,
+  "load_s": 19.479050654,
+  "error": null
+ },
+ "health": 200,
+ "unauthorized_status": 401,
+ "version": {
+  "model_name": "d1_s42",
+  "backend": "trt_hybrid",
+  "provider": "TensorrtExecutionProvider",
+  "git_commit": "56f92c1824dccf3b16bf65883765ce9e7b9c8e9d",
+  "registry": {
+   "name": "perception-d1",
+   "version": 1,
+   "alias": "production"
+  }
+ },
+ "predict": [
+  {
+   "decode": 37.22,
+   "model": 116.97,
+   "post": 2.72,
+   "server": 119.69,
+   "client_rtt": 569.6598890000002,
+   "objects": 14
+  },
+  {
+   "decode": 17.38,
+   "model": 91.39,
+   "post": 1.82,
+   "server": 93.21,
+   "client_rtt": 333.6885230000002,
+   "objects": 14
+  },
+  {
+   "decode": 16.42,
+   "model": 84.32,
+   "post": 2.25,
+   "server": 86.57,
+   "client_rtt": 268.58490200000017,
+   "objects": 14
+  },
+  {
+   "decode": 16.51,
+   "model": 84.41,
+   "post": 2.0,
+   "server": 86.41,
+   "client_rtt": 268.90488999999997,
+   "objects": 14
+  },
+  {
+   "decode": 16.92,
+   "model": 84.26,
+   "post": 1.98,
+   "server": 86.24000000000001,
+   "client_rtt": 266.8812110000003,
+   "objects": 15
+  }
+ ],
+ "stream": {
+  "frames": 106,
+  "wall_s": 17.87,
+  "client_fps": 5.93,
+  "decode_p50": 15.23,
+  "decode_p95": 16.36,
+  "model_p50": 60.81,
+  "model_p95": 83.32,
+  "post_p50": 1.52,
+  "post_p95": 1.91,
+  "track_p50": 1.39,
+  "track_p95": 1.77,
+  "server_p50": 63.72,
+  "server_p95": 86.83,
+  "client_rtt_p50": 164.9,
+  "client_rtt_p95": 189.91,
+  "pass_rule": "server_p50 <= 1.2 x notebook 22 (65.8 ms) = 79.0 ms",
+  "pass": true,
+  "objects_mean": 13.16,
+  "track_ids": 26
+ },
+ "checked_utc": "2026-12-14T07:19:12Z",
+ "gpu": "T4"
+}

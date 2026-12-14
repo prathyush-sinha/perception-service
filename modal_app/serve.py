@@ -223,7 +223,13 @@ def check(url: str, max_frames: int | None = None) -> dict:
     import httpx
     import websockets
 
-    headers = {"Modal-Key": os.environ["MODAL_KEY"], "Modal-Secret": os.environ["MODAL_SECRET"]}
+    key, sec = os.environ["MODAL_KEY"].strip(), os.environ["MODAL_SECRET"].strip()
+    print(f"proxy auth: key {key[:3]}...{key[-4:]} ({len(key)} chars), secret {sec[:3]}... "
+          f"({len(sec)} chars)", flush=True)
+    if not (key.startswith("wk-") and sec.startswith("ws-")):
+        raise ValueError("secret perception-serve-auth: MODAL_KEY must start with wk-, "
+                         "MODAL_SECRET with ws- (token ID and token secret swapped or mistyped?)")
+    headers = {"Modal-Key": key, "Modal-Secret": sec}
     gdir = next(p for p in Path(GOLDEN_DIR).iterdir() if (p / "clip.json").exists())
     clip = json.loads((gdir / "clip.json").read_text())
     frames = sorted(gdir.glob("*.jpg"))[:max_frames]
@@ -235,6 +241,9 @@ def check(url: str, max_frames: int | None = None) -> dict:
             r = c.get("/ready")
             if r.status_code == 200:
                 break
+            if r.status_code == 401:
+                raise RuntimeError("401 from Modal's proxy: the token in secret "
+                                   "perception-serve-auth is not valid for this workspace")
             if r.status_code not in (503, 502, 504) or time.time() - t0 > 900:
                 raise RuntimeError(f"/ready {r.status_code}: {r.text[:300]}")
             time.sleep(5)

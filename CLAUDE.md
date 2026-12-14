@@ -102,7 +102,7 @@ No Docker Desktop on the laptop: images are built on GitHub Actions (CPU) and Mo
 2. (done) FastAPI app: POST `/predict` (image), WebSocket `/stream` (video, one ByteTrack per connection), `/health`, `/ready`, `/version`; TestClient tests
 3. (done, `perception-d1` v1 @ `production`) MLflow registry: register D1 s42 (metrics + lineage: git commit, data version, Platt, tracker settings) on the Neon MLflow, alias `production`; a model card file that `/version` reads
 4. (done) Docker: GPU image + small CPU image; model files mounted, not in the image
-5. GPU service on a Modal T4 web endpoint from the GPU image; TensorRT engine cache on a Modal Volume; FPS check vs notebook 22
+5. (done, server p50 63.7 ms) GPU service on a Modal T4 web endpoint from the GPU image; TensorRT engine cache on a Modal Volume; FPS check vs notebook 22
 6. Locust (laptop) vs the Modal URL: 1/2/4/8 users, p50/p95, requests/s, errors; a server timing header splits network time from model time
 7. GitHub Actions: ruff, pytest, golden-clip regression gate (CPU ONNX, ~10 frames vs stored outputs); CD: build + push the image to GHCR (where CI gets the model file: decided at this step)
 8. `reports/phase6_summary.md` + DECISIONS rows

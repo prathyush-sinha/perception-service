@@ -95,8 +95,8 @@ def test_check_client_against_local_server(m, tmp_path, monkeypatch):
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         monkeypatch.setattr(m, "GOLDEN_DIR", str(tmp_path / "golden"))
-        monkeypatch.setenv("MODAL_KEY", "k")
-        monkeypatch.setenv("MODAL_SECRET", "s")
+        monkeypatch.setenv("MODAL_KEY", "wk-test1234")
+        monkeypatch.setenv("MODAL_SECRET", "ws-test5678")
         url = f"http://127.0.0.1:{port}"
         for _ in range(100):
             try:
