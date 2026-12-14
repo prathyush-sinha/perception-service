@@ -1,0 +1,67 @@
+{
+ "gpu": "Tesla T4",
+ "torch": "2.14.1+cu130",
+ "onnxruntime": "1.32.0",
+ "tensorrt_libs": [
+  "libnvinfer.so.10",
+  "libnvinfer_plugin.so.10",
+  "libnvonnxparser.so.10"
+ ],
+ "videos": [
+  "b1cac6a7-04e33135",
+  "b1dd58c1-8b546ba7",
+  "b1e1a7b8-0aec80e8",
+  "b1fbaab8-68db7df7",
+  "b1ff4656-94ee8536",
+  "b20b69d2-6e2b9e73",
+  "b2102d00-a8c09be1",
+  "b216243d-55963da2",
+  "b23a79d1-43dfeecd",
+  "b2505382-272e7823"
+ ],
+ "tracker": "byte_t0.40_m0.05_b3",
+ "platt": [
+  0.951,
+  -1.474
+ ],
+ "table": {
+  "serial": {
+   "frames": 1824,
+   "wall_s": 132.142620179,
+   "fps": 13.8032679958,
+   "decode_p50": 11.2529985,
+   "decode_p95": 17.17898565,
+   "trunk_p50": 19.142117,
+   "trunk_p95": 21.06547735,
+   "heads_p50": 36.681866,
+   "heads_p95": 40.3767289,
+   "post_p50": 1.759377,
+   "post_p95": 3.39134045,
+   "track_p50": 1.853829,
+   "track_p95": 3.1780615001,
+   "total_p50": 71.8702455001,
+   "total_p95": 79.33760385,
+   "boxes_mean": 33.5800438596,
+   "tracks_mean": 8.7286184211
+  },
+  "overlapped": {
+   "frames": 1824,
+   "wall_s": 122.301289964,
+   "fps": 14.9139882379,
+   "decode_p50": 14.290788,
+   "decode_p95": 31.1241625,
+   "trunk_p50": 22.24481,
+   "trunk_p95": 25.91130715,
+   "heads_p50": 39.994639,
+   "heads_p95": 42.8756111001,
+   "post_p50": 1.7516225,
+   "post_p95": 3.44267395,
+   "track_p50": 1.8384875,
+   "track_p95": 3.2694594499,
+   "total_p50": 66.411892,
+   "total_p95": 72.22922805,
+   "boxes_mean": 33.5800438596,
+   "tracks_mean": 8.7286184211
+  }
+ }
+}

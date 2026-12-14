@@ -48,6 +48,7 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 5 (tracking + ONNX, plan doc week 6) agreed 2026-12-13. Official tracking labels (BDD MOT 2020 `box_track_20`) are not on the portal; we use the MASA copy (DECISIONS "Tracking labels source"). ONNX steps 5–6 go first.
 - Phase 5 step 1 done 2026-12-13: labels = MASA copy of BDD MOT 2020 val (`data/raw/mot/`), 200 videos, 39,973 frames; 10/10 checks; split 50 tune / 150 report; 0 videos in our train/val; `reports/mot_data_summary.json`.
 - Phase 5 step 5 done 2026-12-13: ONNX parity passes (mAP 0.4151 both); fp32 T4 batch 1: PyTorch 181 ms, ORT 186 ms. Next: step 6 (fp16 / INT8 builds).
+- Phase 5 steps 2-4, 6, 7 done 2026-12-14: detections cached (200 videos); ByteTrack vs IoU-only on 150 report videos HOTA 0.514 vs 0.502 (+0.012, clear), IDF1 0.590 vs 0.569; full-graph TensorRT failed, TensorRT trunk fp16 + PyTorch fp16 heads = build to serve (56.6 ms model, mAP −0.0007); CPU INT8 (CPU style) 1.4 s/frame, not viable for live video; end to end 14.9 FPS on a T4. **Phase 5 DONE** (`reports/phase5_summary.md`). Serving stack in DECISIONS "Phase 5 serving stack". Next: plan the next phase (plan doc week 7).
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -92,4 +93,4 @@ GPU steps: Colab T4 (inference only). CPU-heavy steps: laptop script, 16 cores. 
 4. (done) Tune on 50 videos, report once on 150: HOTA, MOTA, IDF1 (overall, per class, day/night) vs an IoU-only tracker (laptop); ByteTrack HOTA 0.514 vs IoU-only 0.502 (+0.012, clear)
 5. (done) ONNX export (detections + depth map, 1280×720) + parity check vs PyTorch on 200 val images (Colab T4, `notebooks/19_onnx_export.ipynb`)
 6. (done) Builds: PyTorch fp32 / fp16, ORT CUDA fp32, TensorRT trunk fp16 / INT8 (full-graph TensorRT failed; heads in PyTorch fp16; INT8 calibrated on 200 train images): val mAP, depth δ1, p50/p95 latency (T4, `notebooks/20_builds.ipynb`); serve = TensorRT trunk fp16 (56.6 ms p50); laptop CPU (`scripts/cpu_builds_local.py`): CPU-style INT8 1.4 s vs fp32 2.7 s per frame, CPU not viable for live video
-7. End-to-end FPS (model + tracker), `reports/phase5_summary.md`, DECISIONS rows
+7. (done) End-to-end FPS (model + tracker, `notebooks/22_end_to_end.ipynb`): 14.9 FPS on a T4 (heads = bottleneck), `reports/phase5_summary.md`, DECISIONS rows
