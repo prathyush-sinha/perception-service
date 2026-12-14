@@ -99,13 +99,21 @@ class HybridRunner:
         res = self.sess.run(self.names, {INPUT_NAME: img.astype(np.float32)})
         return {n: torch.from_numpy(r).to(self.device) for n, r in zip(self.names, res)}
 
+    def trunk(self, img: np.ndarray) -> dict[str, torch.Tensor]:
+        """Trunk only (image copied to the GPU, TensorRT / ORT run); outputs stay on the device."""
+        return self._trunk(img)
+
     @torch.inference_mode()
     def __call__(self, img: np.ndarray) -> dict[str, np.ndarray]:
+        return self.heads(self._trunk(img))
+
+    @torch.inference_mode()
+    def heads(self, t: dict[str, torch.Tensor]) -> dict[str, np.ndarray]:
+        """RPN + RoI heads + post-processing + depth crop on the trunk outputs -> numpy."""
         from collections import OrderedDict
 
         from perception.models.depth_head import MAX_DEPTH_M, _crop_resize
 
-        t = self._trunk(img)
         feats = OrderedDict((k, t[f"feat_{k}"]) for k in FEATURE_KEYS)
         m = self.model
         with torch.autocast("cuda", dtype=torch.float16, enabled=self.fp16):

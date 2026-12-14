@@ -87,9 +87,9 @@ Long steps save partial results to Drive and skip finished work on a re-run; par
 ## Phase 5 plan (tracking + ONNX, plan doc week 6)
 GPU steps: Colab T4 (inference only). CPU-heavy steps: laptop script, 16 cores. Modal only as a fallback. Long steps save to Drive and skip finished work.
 1. (done) MOT val data: MASA label copy → tables + TrackEval GT (`python -m perception.track.mot_data`, laptop), checks, leak check, split 50 tune / 150 report videos (`experiments/mot_split.csv`)
-2. Detection cache: D1 + Platt on all frames (score ≥ 0.05, with distances), one parquet per video on Drive, 2 sessions (even / odd videos)
-3. ByteTrack (own small per-class version) + TrackEval wrapper + tests
-4. Tune on 50 videos, report once on 150: HOTA, MOTA, IDF1 (overall, per class, day/night) vs an IoU-only tracker (laptop)
+2. (done) Detection cache: D1 + Platt on all frames (score ≥ 0.05, with distances), one parquet per video on Drive, 2 sessions (even / odd videos)
+3. (done) ByteTrack (own small per-class version) + TrackEval wrapper + tests
+4. (done) Tune on 50 videos, report once on 150: HOTA, MOTA, IDF1 (overall, per class, day/night) vs an IoU-only tracker (laptop); ByteTrack HOTA 0.514 vs IoU-only 0.502 (+0.012, clear)
 5. (done) ONNX export (detections + depth map, 1280×720) + parity check vs PyTorch on 200 val images (Colab T4, `notebooks/19_onnx_export.ipynb`)
 6. (done) Builds: PyTorch fp32 / fp16, ORT CUDA fp32, TensorRT trunk fp16 / INT8 (full-graph TensorRT failed; heads in PyTorch fp16; INT8 calibrated on 200 train images): val mAP, depth δ1, p50/p95 latency (T4, `notebooks/20_builds.ipynb`); serve = TensorRT trunk fp16 (56.6 ms p50); laptop CPU (`scripts/cpu_builds_local.py`): CPU-style INT8 1.4 s vs fp32 2.7 s per frame, CPU not viable for live video
 7. End-to-end FPS (model + tracker), `reports/phase5_summary.md`, DECISIONS rows

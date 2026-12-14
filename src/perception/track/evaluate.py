@@ -12,7 +12,9 @@ tracker's output (`write_tracker` below). It scores each class on its own, then 
 day / night slices and the video bootstrap need only one TrackEval run per tracker.
 
 TrackEval still uses `np.bool`, `np.float`, `np.int` (removed in numpy 1.24+);
-`import_trackeval` puts them back after scipy and numpy.ma are imported.
+`_numpy_aliases` puts them back after scipy and numpy.ma are imported. It runs when this
+module is imported: on Windows, TrackEval's worker processes start fresh (spawn) and only
+re-import the main script, so a patch made later inside a function never reaches them.
 """
 
 from __future__ import annotations
@@ -34,7 +36,7 @@ SUMMARY_KEYS = ["all_boxes", "class_mean", *GROUPS, *EVAL_CLASSES]
 _KEY_NAMES = {"cls_comb_det_av": "all_boxes", "cls_comb_cls_av": "class_mean"}
 
 
-def import_trackeval():
+def _numpy_aliases() -> None:
     import numpy.ma  # noqa: F401  (must load before the aliases below)
     import scipy.optimize  # noqa: F401
 
@@ -44,6 +46,13 @@ def import_trackeval():
                 setattr(np, name, typ)
             except Exception:  # noqa: BLE001
                 pass
+
+
+_numpy_aliases()
+
+
+def import_trackeval():
+    _numpy_aliases()
     import trackeval
 
     return trackeval

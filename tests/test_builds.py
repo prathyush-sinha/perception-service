@@ -173,3 +173,39 @@ def test_cpu_session_runs_int8_copy(setup):
     res = run_build(ort_runner(cpu_session(d / "int8.onnx", threads=2)), imgs, names, warmup=1,
                     progress=False)
     assert len(res["ms"]) == 3 and set(res["preds"].columns) >= {"image_name", "score"}
+
+
+def test_pipeline_serial_and_overlapped_match(setup):
+    import io
+
+    from perception.export.pipeline import (STAGES, Pipeline, add_totals, decode_jpeg,
+                                            pick_videos, run_overlapped, run_serial, summarize)
+    from perception.export.trunk import HybridRunner, export_trunk
+    from perception.track.bytetrack import TrackerConfig
+
+    model, _, imgs, names, d = setup
+    trunk = d / "trunk.onnx"
+    if not trunk.exists():
+        export_trunk(model, trunk, HW)
+    h = HybridRunner(model, ort_session(trunk, "cpu"), device="cpu", input_hw=HW)
+    frames = [(imgs / f"{n}.jpg").read_bytes() for n in names] * 2
+    img = decode_jpeg(frames[0])
+    a, b = h(img), h.heads(h.trunk(img))
+    assert np.allclose(a["scores"], b["scores"]) and np.allclose(a["depth"], b["depth"])
+    pipe = Pipeline(h, (0.951, -1.474), TrackerConfig(track_thresh=0.0, low_thresh=0.0),
+                    score_min=0.0, input_wh=(HW[1], HW[0]), sync=lambda: None)
+    rs, ws = run_serial(pipe, "v", frames)
+    ro, wo = run_overlapped(pipe, "v", frames)
+    assert len(rs) == len(ro) == 6 and list(ro["frame"]) == list(range(6))
+    assert (rs["boxes"].to_numpy() == ro["boxes"].to_numpy()).all()
+    assert (rs["tracks"].to_numpy() == ro["tracks"].to_numpy()).all()
+    rows = pd.concat([add_totals(rs, "serial"), add_totals(ro, "overlapped")])
+    s = summarize(rows, {"serial": ws, "overlapped": wo})
+    assert list(s.index) == ["serial", "overlapped"] and (s["fps"] > 0).all()
+    assert all(f"{k}_p95" in s for k in [*STAGES, "total"])
+    sr = rows[rows["mode"] == "serial"]
+    assert np.allclose(sr["total"], sr[STAGES].sum(axis=1))
+    split = pd.DataFrame({"video": [f"d{i}" for i in range(8)] + [f"n{i}" for i in range(8)],
+                          "set": ["tune"] * 16, "daynight": ["day"] * 8 + ["night"] * 8})
+    v = pick_videos(split)
+    assert len(v) == 10 and sum(x.startswith("n") for x in v) == 4 and v == pick_videos(split)
