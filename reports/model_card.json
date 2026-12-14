@@ -1,0 +1,80 @@
+{
+ "model_name": "perception-d1",
+ "registry": {
+  "name": "perception-d1",
+  "version": 1,
+  "alias": "production"
+ },
+ "created_utc": "2026-12-14T04:52:19Z",
+ "files": {
+  "ckpt": {
+   "name": "best.ckpt",
+   "bytes": 179414565,
+   "sha256": "ed86fc6545a0ec4c086b74963a96bb382bcefbd4bb51a543bdbdf56439f246ce"
+  },
+  "trunk_onnx": {
+   "name": "d1_s42_trunk_fp32.onnx",
+   "bytes": 113283791,
+   "sha256": "7cfb84dcb8cabe5e16c8107d77fb12e89a4368b327bb5697733cc518bfc1eee5"
+  },
+  "onnx": {
+   "name": "d1_s42_fp32.onnx",
+   "bytes": 179263207,
+   "sha256": "7eb338c616080ba5f44119c3d49fca2c0489ef093633d30017c8f94d3466d2ed"
+  }
+ },
+ "metrics": {
+  "test_mAP": 0.3587,
+  "test_mAP50": 0.6242,
+  "test_mAP75": 0.3448,
+  "test_mAP_small": 0.1454,
+  "test_ece_platt": 0.0053,
+  "test_depth_delta1": 0.9446,
+  "test_depth_abs_rel": 0.081,
+  "track_HOTA": 0.5144,
+  "track_IDF1": 0.5895,
+  "track_MOTA": 0.5298,
+  "t4_fps_end_to_end": 14.914,
+  "t4_total_p50_ms": 66.4119,
+  "t4_total_p95_ms": 72.2292
+ },
+ "lineage": {
+  "train_run_id": "d2c262986a1240c8a53861cc67bf2535",
+  "train_run_name": "d1_depth_s42",
+  "train_experiment": "d1_depth",
+  "seed": 42,
+  "git_commit": "537c5f3526d1585dece247e4770dfb0a88ab5438",
+  "dvc_splits_md5": "01394a6a749eba3a49cc4b7e45f1981f",
+  "dvc_hard_cases_md5": "ee216fdfc6d93b08c74cb3e36d3760a3",
+  "ckpt_drive_path": "runs/d1_depth_s42/ckpts/best.ckpt",
+  "platt_fit": "val (Phase 4 step 6)",
+  "tracker_tuned_on": "50 MOT val tune videos (Phase 5 step 4)"
+ },
+ "serving": {
+  "backend": "trt_hybrid",
+  "input_wh": [
+   1280,
+   720
+  ],
+  "platt": {
+   "a": 0.951,
+   "b": -1.474
+  },
+  "score_min": 0.05,
+  "min_confidence": 0.5,
+  "tracker": {
+   "track_thresh": 0.4,
+   "low_thresh": 0.05,
+   "new_track_margin": 0.1,
+   "match_iou": 0.05,
+   "low_match_iou": 0.5,
+   "new_match_iou": 0.3,
+   "track_buffer": 3,
+   "fuse_score": true,
+   "second_stage": true,
+   "kalman": true,
+   "output_kalman_box": false
+  }
+ },
+ "licence": "Non-commercial use only: the depth head is distilled from Depth Anything V2 Large (CC-BY-NC-4.0). Detection trained on BDD100K (research licence)."
+}

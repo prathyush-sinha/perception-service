@@ -98,9 +98,9 @@ GPU steps: Colab T4 (inference only). CPU-heavy steps: laptop script, 16 cores. 
 
 ## Phase 6 plan (serving, plan doc week 7 + model registry)
 No Docker Desktop on the laptop: images are built on GitHub Actions (CPU) and Modal (GPU). GPU service = Modal T4 web endpoint.
-1. Serving core (`src/perception/serve/`): engine around the served stack (GPU: TensorRT trunk + PyTorch fp16 heads; CPU: full-graph ONNX for tests and CI), Platt, distances; output per object [track_id, class, bbox, confidence, est_distance_m]; tests with a fake model
-2. FastAPI app: POST `/predict` (image), WebSocket `/stream` (video, one ByteTrack per connection), `/health`, `/ready`, `/version`; TestClient tests
-3. MLflow registry: register D1 s42 (metrics + lineage: git commit, data version, Platt, tracker settings) on the Neon MLflow, alias `production`; a model card file that `/version` reads
+1. (done) Serving core (`src/perception/serve/`): engine around the served stack (GPU: TensorRT trunk + PyTorch fp16 heads; CPU: full-graph ONNX for tests and CI), Platt, distances; output per object [track_id, class, bbox, confidence, est_distance_m]; tests with a fake model
+2. (done) FastAPI app: POST `/predict` (image), WebSocket `/stream` (video, one ByteTrack per connection), `/health`, `/ready`, `/version`; TestClient tests
+3. (done, `perception-d1` v1 @ `production`) MLflow registry: register D1 s42 (metrics + lineage: git commit, data version, Platt, tracker settings) on the Neon MLflow, alias `production`; a model card file that `/version` reads
 4. Docker: GPU image + small CPU image; model files mounted, not in the image
 5. GPU service on a Modal T4 web endpoint from the GPU image; TensorRT engine cache on a Modal Volume; FPS check vs notebook 22
 6. Locust (laptop) vs the Modal URL: 1/2/4/8 users, p50/p95, requests/s, errors; a server timing header splits network time from model time

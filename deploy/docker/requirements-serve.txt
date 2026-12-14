@@ -1,0 +1,10 @@
+# Serving (Phase 6, step 4): shared by the CPU and GPU images. torch / torchvision are
+# installed first, from the PyTorch index chosen by the Dockerfile (CPU or CUDA build).
+numpy>=1.26,<3
+pandas>=2.0,<4
+scipy>=1.10
+pillow>=10
+pyyaml>=6
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9

@@ -1,0 +1,4 @@
+# Keep LF in files that run inside Linux containers / CI (Phase 6, step 4)
+*.sh text eol=lf
+Dockerfile* text eol=lf
+*.yml text eol=lf

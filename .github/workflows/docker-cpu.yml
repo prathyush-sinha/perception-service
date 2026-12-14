@@ -1,0 +1,28 @@
+# Phase 6, step 4: build the CPU serving image and smoke-test it (no model in CI yet;
+# step 7 adds the golden-clip regression gate with the real model).
+name: docker-cpu
+
+on:
+  push:
+    paths: ["src/**", "configs/serve/**", "deploy/docker/**", ".dockerignore",
+            ".github/workflows/docker-cpu.yml"]
+  pull_request:
+    paths: ["src/**", "configs/serve/**", "deploy/docker/**", ".dockerignore",
+            ".github/workflows/docker-cpu.yml"]
+  workflow_dispatch:
+
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build CPU image
+        run: |
+          docker build -f deploy/docker/Dockerfile.cpu \
+            --build-arg GIT_COMMIT=${{ github.sha }} -t perception-service:cpu .
+          docker image ls perception-service:cpu
+      - name: Smoke test (no model)
+        env:
+          EXPECT_COMMIT: ${{ github.sha }}
+        run: bash deploy/docker/smoke.sh perception-service:cpu

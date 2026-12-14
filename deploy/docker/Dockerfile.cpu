@@ -1,0 +1,30 @@
+# CPU serving image (Phase 6, step 4): FastAPI + full-graph ONNX on ONNX Runtime CPU.
+# For CI and checks only (~1.4-2.7 s per frame); live video needs the GPU image.
+# Model files are NOT in the image: mount the bundle at /models/d1_s42 (see deploy/docker/README.md).
+#   docker build -f deploy/docker/Dockerfile.cpu --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t perception-service:cpu .
+FROM python:3.11-slim
+
+ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
+ARG GIT_COMMIT=unknown
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+RUN pip install --index-url ${TORCH_INDEX} torch torchvision
+COPY deploy/docker/requirements-serve.txt deploy/docker/requirements-cpu.txt /tmp/req/
+RUN pip install -r /tmp/req/requirements-serve.txt -r /tmp/req/requirements-cpu.txt \
+ && pip freeze > /app/pip-freeze.txt
+
+COPY src/ ./src/
+COPY configs/serve/ ./configs/serve/
+
+RUN useradd --create-home --uid 10001 app && mkdir -p /models && chown app /models
+USER app
+
+ENV PYTHONPATH=/app/src \
+    PERCEPTION_SERVE_CONFIG=/app/configs/serve/cpu.yaml \
+    PERCEPTION_MODEL_DIR=/models/d1_s42 \
+    GIT_COMMIT=${GIT_COMMIT}
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD python -c "import sys, urllib.request as u; sys.exit(u.urlopen('http://127.0.0.1:8000/health', timeout=4).status != 200)"
+CMD ["uvicorn", "--factory", "perception.serve.app:create_app", "--host", "0.0.0.0", "--port", "8000"]

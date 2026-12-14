@@ -1,0 +1,2 @@
+# CPU image: full-graph ONNX on ONNX Runtime CPU (backend onnx_cpu). Same minor as Phase 5.
+onnxruntime>=1.32,<1.33

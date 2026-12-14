@@ -1,0 +1,5 @@
+# GPU image: TensorRT trunk + PyTorch fp16 heads (backend trt_hybrid). Same minor as Phase 5.
+# The TensorRT libraries are added by the Dockerfile for ONNX Runtime's CUDA major.
+onnxruntime-gpu>=1.32,<1.33
+lightning>=2.4        # loads the Lightning checkpoint (DetectorModule)
+pycocotools>=2.0.7    # imported by DetectorModule

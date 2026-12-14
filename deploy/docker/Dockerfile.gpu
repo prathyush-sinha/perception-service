@@ -1,0 +1,42 @@
+# GPU serving image (Phase 6, step 4): FastAPI + TensorRT trunk fp16 + PyTorch fp16 heads
+# (DECISIONS "Phase 5 serving stack"). Same set-up as the Phase 5 Colab notebooks: CUDA comes
+# from the pip wheels (torch, onnxruntime-gpu, tensorrt-cuXX-libs), not from a CUDA base image;
+# the host only needs an NVIDIA driver. Built and run on Modal (step 5).
+# Model files are NOT in the image: mount the bundle at /models/d1_s42 (see deploy/docker/README.md).
+#   docker build -f deploy/docker/Dockerfile.gpu --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t perception-service:gpu .
+FROM python:3.11-slim
+
+ARG TORCH_INDEX=https://download.pytorch.org/whl/cu130
+ARG GIT_COMMIT=unknown
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+RUN pip install --index-url ${TORCH_INDEX} torch torchvision
+COPY deploy/docker/requirements-serve.txt deploy/docker/requirements-gpu.txt /tmp/req/
+RUN pip install -r /tmp/req/requirements-serve.txt -r /tmp/req/requirements-gpu.txt
+
+COPY src/ ./src/
+COPY configs/serve/ ./configs/serve/
+
+# TensorRT 10 libraries for the CUDA major ONNX Runtime was built for (as notebooks 20 and 22)
+RUN CUDA_MAJOR=$(PYTHONPATH=/app/src python -c "from perception.export.builds import ort_cuda_build_major as f; print(f() or 12)") \
+ && echo "ONNX Runtime CUDA major: ${CUDA_MAJOR}" \
+ && pip install "tensorrt-cu${CUDA_MAJOR}-libs>=10,<11" \
+ && pip freeze > /app/pip-freeze.txt
+
+RUN useradd --create-home --uid 10001 app && mkdir -p /models && chown app /models
+USER app
+
+# TORCH_HOME on the model volume: loading the checkpoint downloads the COCO weights once
+# (167 MB, DECISIONS "Phase 6 step 3 result"); a volume keeps them across restarts.
+ENV PYTHONPATH=/app/src \
+    PERCEPTION_SERVE_CONFIG=/app/configs/serve/gpu.yaml \
+    PERCEPTION_MODEL_DIR=/models/d1_s42 \
+    TORCH_HOME=/models/torch_home \
+    GIT_COMMIT=${GIT_COMMIT}
+EXPOSE 8000
+# start-period covers the TensorRT engine build on a new GPU (~5 min; cached afterwards)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD python -c "import sys, urllib.request as u; sys.exit(u.urlopen('http://127.0.0.1:8000/health', timeout=4).status != 200)"
+# one worker: one model on one GPU (the engine runs one frame at a time)
+CMD ["uvicorn", "--factory", "perception.serve.app:create_app", "--host", "0.0.0.0", "--port", "8000"]

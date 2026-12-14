@@ -1,0 +1,7 @@
+# Build context = only what the serving images need (Phase 6, step 4)
+*
+!src/
+!configs/serve/
+!deploy/docker/
+**/__pycache__
+**/*.pyc
