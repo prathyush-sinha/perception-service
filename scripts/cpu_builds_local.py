@@ -22,6 +22,8 @@ data/manifest/, data/images/images_subset.zip and models/d1_s42/d1_s42_fp32.onnx
 
     python scripts/cpu_builds_local.py --drive data/drive
     python scripts/cpu_builds_local.py --drive data/drive --limit 20     # smoke test (a few min)
+    python scripts/cpu_builds_local.py --drive "G:/My Drive/perception-service" \
+        --manifest data/drive/data/manifest
 """
 
 from __future__ import annotations
@@ -48,6 +50,10 @@ def main() -> None:
     ap.add_argument("--splits", default=str(ROOT / "data/splits/splits.parquet"))
     ap.add_argument("--images", default=str(ROOT / "data/cpu_bench/images"),
                     help="local folder for the extracted JPEGs (gitignored data/)")
+    ap.add_argument("--manifest", default=None,
+                    help="default: <drive>/data/manifest (on Google Drive for desktop, use the local "
+                         "copy data/drive/data/manifest: Windows puts a desktop.ini there that "
+                         "the Parquet reader cannot read)")
     ap.add_argument("--out", default=None, help="default: <drive>/handoff/phase5/builds_cpu")
     ap.add_argument("--n", type=int, default=N_IMAGES)
     ap.add_argument("--threads", type=int, default=0, help="ORT intra-op threads (0 = default)")
@@ -71,7 +77,7 @@ def main() -> None:
     cache = models / "int8_calibration_ranges.json"
     files = {"ort_cpu_fp32": fp32, "ort_cpu_int8": int8, "ort_cpu_int8_u8": int8_u8}
     zip_path = drive / "data/images/images_subset.zip"
-    manifest = drive / "data/manifest"
+    manifest = Path(args.manifest) if args.manifest else drive / "data/manifest"
     for p in [Path(args.splits), manifest, zip_path, fp32]:
         if not p.exists():
             raise FileNotFoundError(p)

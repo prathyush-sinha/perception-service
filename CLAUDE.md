@@ -91,5 +91,5 @@ GPU steps: Colab T4 (inference only). CPU-heavy steps: laptop script, 16 cores. 
 3. ByteTrack (own small per-class version) + TrackEval wrapper + tests
 4. Tune on 50 videos, report once on 150: HOTA, MOTA, IDF1 (overall, per class, day/night) vs an IoU-only tracker (laptop)
 5. (done) ONNX export (detections + depth map, 1280×720) + parity check vs PyTorch on 200 val images (Colab T4, `notebooks/19_onnx_export.ipynb`)
-6. (done, T4 part) Builds: PyTorch fp32 / fp16, ORT CUDA fp32, TensorRT trunk fp16 / INT8 (full-graph TensorRT failed; heads in PyTorch fp16; INT8 calibrated on 200 train images): val mAP, depth δ1, p50/p95 latency (T4, `notebooks/20_builds.ipynb`); serve = TensorRT trunk fp16 (56.6 ms p50); laptop CPU column ORT fp32 vs INT8 still to do
+6. (done) Builds: PyTorch fp32 / fp16, ORT CUDA fp32, TensorRT trunk fp16 / INT8 (full-graph TensorRT failed; heads in PyTorch fp16; INT8 calibrated on 200 train images): val mAP, depth δ1, p50/p95 latency (T4, `notebooks/20_builds.ipynb`); serve = TensorRT trunk fp16 (56.6 ms p50); laptop CPU (`scripts/cpu_builds_local.py`): CPU-style INT8 1.4 s vs fp32 2.7 s per frame, CPU not viable for live video
 7. End-to-end FPS (model + tracker), `reports/phase5_summary.md`, DECISIONS rows
