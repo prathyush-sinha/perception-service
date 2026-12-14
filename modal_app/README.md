@@ -109,3 +109,36 @@ Then do notebook section 8 (copy the handoff files to the laptop).
 | `not found on Drive (...)` | Wrong `--remote` in step 3, or a file is missing on Drive |
 | `md5 does not match dvc.lock` | The DVC store on Drive is not the version in `dvc.lock` |
 | A seed fails | Run the same command again; finished parts are reused |
+
+# Serve the model on a Modal T4 (Phase 6, step 5)
+
+`modal_app/serve.py`: the FastAPI service in the real GPU image (`deploy/docker/Dockerfile.gpu`)
+on one T4. Volume `perception-serving` (at `/models`) holds the registry bundle
+(`perception-d1@production`), the TensorRT engine cache, the COCO weights and a golden clip.
+
+## One-time setup
+
+1. The secret `perception-service` from above (rclone + Neon) is reused.
+2. **Proxy auth token** (keeps strangers off your GPU): Modal dashboard → Settings →
+   Proxy Auth Tokens → New token. Copy the token ID (`wk-...`) and secret (`ws-...`), then:
+   ```powershell
+   .\modal-env\Scripts\Activate.ps1
+   modal secret create perception-serve-auth MODAL_KEY=wk-... MODAL_SECRET=ws-...
+   ```
+   Every request needs the headers `Modal-Key` and `Modal-Secret` (the `check` step and Locust
+   read them from this secret).
+
+## Run (repo root, after committing)
+
+```powershell
+modal run modal_app/serve.py --step setup    # CPU, ~10 min: bundle + golden clip into the Volume
+modal run modal_app/serve.py --step warm     # T4, ~10 min first time: GPU image build + TensorRT engine
+modal deploy modal_app/serve.py              # prints the endpoint URL (stable)
+modal run modal_app/serve.py --step check    # ~5 min: writes reports/serve_check.json
+```
+
+- The endpoint starts on the first request (~1-2 min cold start) and stops after 5 idle minutes,
+  so it costs nothing while unused. To remove it: `modal app stop perception-serve`.
+- Re-running `setup` is safe: it copies the bundle again only when the `production` version
+  changes, and keeps the golden clip.
+- Try it by hand (PowerShell): `curl.exe -H "Modal-Key: wk-..." -H "Modal-Secret: ws-..." <URL>/version`
