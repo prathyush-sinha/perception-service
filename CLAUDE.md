@@ -54,7 +54,7 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 7 (plan doc week 8: Airflow + promotion gate) agreed 2026-12-14. **Final build phase** (core scope only, weeks 9–12 out); after it: final report + README updates.
 - Phase 7 done 2026-12-15: promotion gate (`src/perception/registry/gate.py`, `configs/gate.yaml`), Airflow 3.4.1 on Modal (`modal_app/pipeline_airflow.py`, DAG `airflow_dags/perception_pipeline.py`), dry run on D1 s43 led to 2 gate-rule fixes; end-to-end run D1 s44 → `perception-d1` v2 @ `candidate`, gate **reject** (mAP Δ +0.0026 within noise), `production` stays v1. **Phase 7 DONE** (`reports/phase7_summary.md`). All build phases done.
 - Final report + README done 2026-12-15: `reports/final_report.md`, README (Phase 7, final report link), `modal_app/README.md` Phase 7 section. **Project complete.**
-- Scope extended 2026-12-15 (DECISIONS "Scope extension"): Phases 8-10 = plan doc weeks 9-11. Next: Phase 8 step 1.
+- Scope extended 2026-12-15 (DECISIONS "Scope extension"): Phases 8-10 = plan doc weeks 9-11. Stopped after Phase 8 step 1 (DECISIONS "Extension stopped"). **Project complete.**
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -121,6 +121,7 @@ Airflow 3.4.1 on Modal (CPU), metadata db on Neon (`airflow`); GPU work on Modal
 5. (done) `reports/phase7_summary.md`, DECISIONS rows
 
 ## Phases 8-10 plan (extension: plan doc weeks 9-11)
+**STOPPED 2026-12-15 after step 1 of Phase 8** (DECISIONS "Extension stopped"). Steps below are a record only.
 Platform and tools in DECISIONS "Phases 8-10 platform" and "Phases 8-10 tools". kind in a Codespace + GitHub Actions `k8s-e2e`; CPU image; GPU stays on Modal.
 
 Phase 8 (week 9, Kubernetes)
