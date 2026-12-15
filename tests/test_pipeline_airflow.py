@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import pytest
+
+# CI runs plain `pytest`, which does not put the repo root on sys.path, so `modal_app`
+# (not an installed package) is added here. `python -m pytest` on the laptop hid this.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from perception.pipeline import hooks
 

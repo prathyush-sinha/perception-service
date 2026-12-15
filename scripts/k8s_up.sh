@@ -78,9 +78,12 @@ curl -sf localhost:18080/ready >/dev/null || fail "/ready not 200: $(curl -s loc
 echo "PASS /ready 200"
 echo "PASS /version: $(curl -sf localhost:18080/version | head -c 160)"
 FRAME=$(ls "$MODEL_HOME"/frames/*.jpg 2>/dev/null | head -1 || true)
+POD=$(kubectl get pod -l app.kubernetes.io/instance="$RELEASE" -o jsonpath='{.items[0].metadata.name}')
 if [ -z "$FRAME" ]; then
-  python3 -c "from PIL import Image; Image.new('RGB', (1280, 720), (90, 90, 90)).save('/tmp/grey.jpg')" 2>/dev/null \
-    || convert -size 1280x720 xc:gray /tmp/grey.jpg
+  # no golden frames (stub run): make a grey JPEG with the image's own Pillow
+  kubectl exec "$POD" -- python -c "import io, sys; from PIL import Image; b = io.BytesIO(); \
+Image.new('RGB', (1280, 720), (90, 90, 90)).save(b, 'JPEG'); sys.stdout.buffer.write(b.getvalue())" \
+    > /tmp/grey.jpg
   FRAME=/tmp/grey.jpg
 fi
 BODY=$(curl -sf -H 'Content-Type: image/jpeg' --data-binary "@$FRAME" "localhost:18080/predict?min_confidence=0") \
@@ -88,7 +91,6 @@ BODY=$(curl -sf -H 'Content-Type: image/jpeg' --data-binary "@$FRAME" "localhost
 echo "$BODY" | grep -q '"objects":' || fail "/predict has no objects list"
 echo "PASS /predict: $(echo "$BODY" | head -c 200)"
 if [ "$BACKEND" = real ]; then
-  POD=$(kubectl get pod -l app.kubernetes.io/instance="$RELEASE" -o jsonpath='{.items[0].metadata.name}')
   kubectl exec "$POD" -- mkdir -p /tmp/golden
   kubectl cp "$MODEL_HOME/frames" "$POD:/tmp/golden/frames"
   kubectl cp "$GOLDEN_EXPECTED" "$POD:/tmp/golden/expected.json"
