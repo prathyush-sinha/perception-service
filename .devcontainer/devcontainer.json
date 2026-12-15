@@ -1,0 +1,21 @@
+// Phase 8+: GitHub Codespace for the Kubernetes demos (kind, Helm, kubectl, Docker).
+// No local installs on the laptop: open the repo in a 4-core Codespace and run
+//   scripts/k8s_up.sh --smoke
+// Codespaces secrets MODAL_TOKEN_ID / MODAL_TOKEN_SECRET let it fetch the D1 model from the
+// private Modal Volume (never into the repo). Stop the Codespace when done: the free plan has
+// 120 core-hours a month (30 h on 4 cores).
+{
+  "name": "perception-service k8s",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.11-bookworm",
+  "hostRequirements": {"cpus": 4, "memory": "16gb"},
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/kubectl-helm-minikube:1": {"minikube": "none"}
+  },
+  "postCreateCommand": "bash .devcontainer/post_create.sh",
+  "secrets": {
+    "MODAL_TOKEN_ID": {"description": "Modal token id (read the D1 model from the private Volume)"},
+    "MODAL_TOKEN_SECRET": {"description": "Modal token secret"}
+  },
+  "customizations": {"vscode": {"extensions": ["ms-kubernetes-tools.vscode-kubernetes-tools"]}}
+}

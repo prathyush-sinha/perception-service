@@ -1,0 +1,6 @@
+perception-service ({{ .Values.backend }} backend, image tag {{ .Values.image.tag }}).
+
+Reach it from the Codespace:
+  kubectl port-forward svc/{{ include "perception.fullname" . }} 8080:{{ .Values.service.port }}
+  curl localhost:8080/ready
+  curl -H 'Content-Type: image/jpeg' --data-binary @frame.jpg localhost:8080/predict

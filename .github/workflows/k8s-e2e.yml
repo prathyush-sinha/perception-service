@@ -1,0 +1,33 @@
+# Phase 8: the same steps as the Codespace demo (scripts/k8s_up.sh) on a GitHub runner.
+# Builds the CPU image from this commit, loads it into a kind cluster, installs the Helm
+# chart with the stub backend (no model files: the repo is public), then checks /ready,
+# /version and /predict through the Service. The real D1 model runs in the Codespace.
+name: k8s-e2e
+
+on:
+  push:
+    paths: ["deploy/helm/**", "deploy/k8s/**", "scripts/k8s_up.sh", "src/perception/serve/**",
+            "deploy/docker/**", ".github/workflows/k8s-e2e.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with:
+          install_only: true
+      - uses: azure/setup-helm@v4
+      - name: kind + Helm + smoke (stub backend, image built here)
+        run: bash scripts/k8s_up.sh --stub --build --smoke
+      - name: Cluster state
+        if: always()
+        run: |
+          kubectl get all -o wide || true
+          kubectl describe pods -l app.kubernetes.io/instance=perception | tail -40 || true
+          kubectl logs -l app.kubernetes.io/instance=perception --tail=50 || true

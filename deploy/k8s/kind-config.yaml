@@ -1,0 +1,12 @@
+# kind cluster for Phase 8 (Codespace and the k8s-e2e workflow). scripts/k8s_up.sh replaces
+# __MODEL_DIR__ with the host folder that holds the D1 model files (outside the repo), so the
+# node sees them at /models/d1_s42 and the chart mounts them read-only into the pods.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: perception
+nodes:
+  - role: control-plane
+    extraMounts:
+      - hostPath: __MODEL_DIR__
+        containerPath: /models/d1_s42
+        readOnly: true

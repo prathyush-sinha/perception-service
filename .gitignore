@@ -36,3 +36,7 @@ mlruns/
 .ipynb_checkpoints/
 .vscode/
 .idea/
+
+# Private job-search docs (repo is public)
+perception-service resume report.docx
+perception-service interview talk guide.docx

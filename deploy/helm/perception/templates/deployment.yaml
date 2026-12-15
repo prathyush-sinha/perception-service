@@ -1,0 +1,71 @@
+{{- if not .Values.image.tag }}
+{{- fail "set image.tag (12-char commit SHA of a docker-cpu.yml push, or a local build tag)" }}
+{{- end }}
+{{- if not (has .Values.backend (list "real" "stub")) }}
+{{- fail "backend must be real or stub" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "perception.fullname" . }}
+  labels: {{- include "perception.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: {{ .Values.strategy.maxSurge }}
+      maxUnavailable: {{ .Values.strategy.maxUnavailable }}
+  selector:
+    matchLabels: {{- include "perception.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "perception.selectorLabels" . | nindent 8 }}
+      annotations:
+        # a config change rolls the pods
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: serve
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["sh", "-c", "exec uvicorn --factory perception.serve.app:create_app --host 0.0.0.0 --port 8000 --log-level \"$UVICORN_LOG_LEVEL\""]
+          ports:
+            - {name: http, containerPort: 8000}
+          envFrom:
+            - configMapRef: {name: {{ include "perception.fullname" . }}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          startupProbe:
+            httpGet: {path: {{ .Values.probes.startup.path }}, port: http}
+            periodSeconds: {{ .Values.probes.startup.periodSeconds }}
+            failureThreshold: {{ .Values.probes.startup.failureThreshold }}
+          livenessProbe:
+            httpGet: {path: {{ .Values.probes.liveness.path }}, port: http}
+            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+            failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
+          readinessProbe:
+            httpGet: {path: {{ .Values.probes.readiness.path }}, port: http}
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+            failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
+          {{- if eq .Values.backend "real" }}
+          volumeMounts:
+            - {name: model, mountPath: /models/d1_s42, readOnly: true}
+          {{- end }}
+      {{- if eq .Values.backend "real" }}
+      volumes:
+        - name: model
+          hostPath: {path: {{ .Values.model.hostPath }}, type: Directory}
+      {{- end }}

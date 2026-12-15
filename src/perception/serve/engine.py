@@ -11,6 +11,7 @@ score (probability that the box is right); `track_id` is set only on the video s
 Two model backends (DECISIONS.md "Phase 5 serving stack"):
     trt_hybrid   GPU: TensorRT trunk fp16 + PyTorch fp16 heads (`HybridRunner`), ~15 FPS on a T4
     onnx_cpu     CPU: full-graph ONNX fp32 (~2.7 s per frame), for CI and laptop checks only
+    stub         no model: fixed boxes after a CPU busy loop (public CI, Kubernetes demos)
 Any callable `image float32 [3, H, W] -> {"boxes", "scores", "labels", "depth"?}` also works
 (tests use a fake one).
 
@@ -39,8 +40,32 @@ class BadImage(ValueError):
 
 # ---------------------------------------------------------------- backends
 
+class StubModel:
+    """No model files: burns `busy_ms` of CPU per frame (so CPU-based autoscaling sees
+    real load), then returns two fixed cars and a person, depth 20 m everywhere.
+    Phase 8: public CI and the Kubernetes demos. Never real predictions."""
+
+    def __init__(self, busy_ms: float = 300.0):
+        self.busy_ms = float(busy_ms)
+
+    def __call__(self, img: np.ndarray) -> dict[str, np.ndarray]:
+        end = time.perf_counter() + self.busy_ms / 1000
+        x = 0
+        while time.perf_counter() < end:
+            x = (x * 31 + 7) % 1_000_003
+        h, w = img.shape[1:]
+        return {"boxes": np.array([[0.10 * w, 0.40 * h, 0.30 * w, 0.70 * h],
+                                   [0.55 * w, 0.45 * h, 0.70 * w, 0.62 * h],
+                                   [0.80 * w, 0.40 * h, 0.84 * w, 0.60 * h]], np.float32),
+                "scores": np.array([0.99, 0.97, 0.95], np.float32),
+                "labels": np.array([1, 1, 4], np.int64),
+                "depth": np.full((h // 4, w // 4), 20.0, np.float32)}
+
+
 def make_backend(cfg: ServeConfig) -> tuple[Backend, str]:
     """-> (backend, provider label). Imports only what the chosen backend needs."""
+    if cfg.backend == "stub":
+        return StubModel(cfg.stub_busy_ms), "stub"
     if cfg.backend == "onnx_cpu":
         from perception.export.builds import cpu_session
         from perception.export.onnx_export import run_ort

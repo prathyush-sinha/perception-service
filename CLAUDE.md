@@ -54,6 +54,7 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 7 (plan doc week 8: Airflow + promotion gate) agreed 2026-12-14. **Final build phase** (core scope only, weeks 9–12 out); after it: final report + README updates.
 - Phase 7 done 2026-12-15: promotion gate (`src/perception/registry/gate.py`, `configs/gate.yaml`), Airflow 3.4.1 on Modal (`modal_app/pipeline_airflow.py`, DAG `airflow_dags/perception_pipeline.py`), dry run on D1 s43 led to 2 gate-rule fixes; end-to-end run D1 s44 → `perception-d1` v2 @ `candidate`, gate **reject** (mAP Δ +0.0026 within noise), `production` stays v1. **Phase 7 DONE** (`reports/phase7_summary.md`). All build phases done.
 - Final report + README done 2026-12-15: `reports/final_report.md`, README (Phase 7, final report link), `modal_app/README.md` Phase 7 section. **Project complete.**
+- Scope extended 2026-12-15 (DECISIONS "Scope extension"): Phases 8-10 = plan doc weeks 9-11. Next: Phase 8 step 1.
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -118,3 +119,27 @@ Airflow 3.4.1 on Modal (CPU), metadata db on Neon (`airflow`); GPU work on Modal
 3. (done) DAG: validate (Pandera + DVC hash) → train (D1 recipe) → evaluate (slices, Platt, depth δ1, T4 latency) → register as `candidate` → gate → promote or reject
 4. (done, reject) One end-to-end run: D1 recipe, seed 44 (4 h 34 min)
 5. (done) `reports/phase7_summary.md`, DECISIONS rows
+
+## Phases 8-10 plan (extension: plan doc weeks 9-11)
+Platform and tools in DECISIONS "Phases 8-10 platform" and "Phases 8-10 tools". kind in a Codespace + GitHub Actions `k8s-e2e`; CPU image; GPU stays on Modal.
+
+Phase 8 (week 9, Kubernetes)
+1. (built, not run yet) kind cluster + Helm chart (Deployment, Service, ConfigMap, resource limits, probes on `/health` and `/ready`): `deploy/helm/perception/`, `deploy/k8s/`, `scripts/k8s_up.sh`, `.devcontainer/`, `stub` backend, CI job `helm` + `k8s-e2e.yml`
+2. HPA; show scale-up under Locust load
+3. Rolling update
+4. Canary at 10% with Argo Rollouts, then rollback
+5. Summary + DECISIONS rows
+
+Phase 9 (week 10, monitoring + drift-triggered retrain)
+1. `/metrics` in FastAPI: latency, throughput, errors, confidence histogram
+2. Prometheus + Grafana in kind; dashboard JSON in the repo
+3. Evidently input drift (brightness, contrast, blur) + prediction drift (confidence, class mix, boxes per frame); reference day/clear val, drift = held-out night and rain
+4. Drift alert -> existing Airflow retrain DAG (short demo retrain) -> gate -> promote or reject; decision logged
+5. Canary auto-rollback from Prometheus metrics
+6. Summary
+
+Phase 10 (week 11, Terraform on AWS)
+1. Billing alarm + budget first
+2. Terraform: S3 (DVC remote + artifacts), ECR (CPU image), one small EC2 running the service
+3. Record the demo, `terraform destroy`, check nothing is left
+4. Summary; then final report, README, resume / interview docs

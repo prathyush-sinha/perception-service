@@ -142,3 +142,21 @@ def test_onnx_cpu_backend_runs_small_model(tmp_path):
         x1, y1, x2, y2 = o["bbox"]
         assert 0 <= x1 <= x2 <= 640 and 0 <= y1 <= y2 <= 384
         assert o["est_distance_m"] is None or 0 < o["est_distance_m"] <= 80
+
+
+def test_stub_backend_needs_no_model_files(tmp_path):
+    """Phase 8: `stub` (public CI, Kubernetes demos) runs with an empty model dir."""
+    from perception.serve.engine import StubModel
+
+    c = load_config(DEFAULT_CONFIG.parent / "cpu.yaml",
+                    env={"PERCEPTION_BACKEND": "stub", "PERCEPTION_MODEL_DIR": str(tmp_path),
+                         "PERCEPTION_STUB_BUSY_MS": "20", "PERCEPTION_CPU_THREADS": "2"})
+    assert c.backend == "stub" and c.stub_busy_ms == 20.0 and c.cpu_threads == 2
+    eng = Engine(c)
+    assert eng.provider == "stub" and isinstance(eng.backend, StubModel)
+    eng.warmup()
+    objs, info = eng.predict(_jpeg(640, 360))
+    assert [o["class"] for o in objs] == ["car", "car", "person"]
+    assert all(o["est_distance_m"] == 20.0 for o in objs)
+    assert info["ms"]["model"] >= 20.0                # the busy loop really used the CPU
+    assert objs[0]["bbox"][2] <= 640                  # boxes scaled back to the sent size

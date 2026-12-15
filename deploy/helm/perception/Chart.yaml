@@ -1,0 +1,6 @@
+apiVersion: v2
+name: perception
+description: perception-service on Kubernetes (Phase 8) - FastAPI + D1 on the CPU image
+type: application
+version: 0.1.0
+appVersion: "d1_s42"

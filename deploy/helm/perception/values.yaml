@@ -1,0 +1,42 @@
+# perception-service Helm chart (Phase 8, plan doc week 9). DECISIONS "Phases 8-10 platform".
+# kind has no GPU: this chart runs the CPU image (ONNX Runtime). The GPU service stays on Modal.
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/prathyush-sinha/perception-service-cpu
+  tag: ""                      # required: the 12-char commit SHA pushed by docker-cpu.yml
+  pullPolicy: IfNotPresent
+
+# real = D1 ONNX from a node folder (kind extraMount, filled from the private Modal Volume)
+# stub = no model files, fixed boxes after a CPU busy loop (public CI, scaling demos)
+backend: real
+stubBusyMs: 300                # stub only: CPU time per frame
+
+model:
+  hostPath: /models/d1_s42     # folder on the kind node (never in git or in the image)
+
+# Becomes the ConfigMap; the container reads it as environment variables.
+serve:
+  logLevel: info
+
+resources:
+  requests: {cpu: "1", memory: 2Gi}
+  limits: {cpu: "2", memory: 3Gi}
+
+service:
+  type: ClusterIP
+  port: 80
+
+probes:
+  liveness:  {path: /health, initialDelaySeconds: 10, periodSeconds: 10, failureThreshold: 3}
+  readiness: {path: /ready, periodSeconds: 5, failureThreshold: 3}
+  # The model loads in a background thread; give it time before liveness counts.
+  startup:   {path: /health, periodSeconds: 5, failureThreshold: 24}
+
+strategy:                      # rolling update (step 3): one extra pod, never fewer ready pods
+  maxSurge: 1
+  maxUnavailable: 0
+
+terminationGracePeriodSeconds: 30
+podAnnotations: {}

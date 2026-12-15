@@ -1,10 +1,15 @@
 """Serving config (Phase 6, step 1): one YAML file, see `configs/serve/gpu.yaml`.
 
-Environment variables override two keys, so the same image works on Modal, in CI and
+Environment variables override some keys, so the same image works on Modal, in CI and
 on the laptop:
     PERCEPTION_SERVE_CONFIG   path of the YAML file (default configs/serve/gpu.yaml)
     PERCEPTION_MODEL_DIR      folder with the model files (mounted, never in the image)
-    PERCEPTION_BACKEND        trt_hybrid | onnx_cpu
+    PERCEPTION_BACKEND        trt_hybrid | onnx_cpu | stub
+    PERCEPTION_CPU_THREADS    onnx_cpu intra-op threads (match the pod's CPU limit in Kubernetes)
+    PERCEPTION_STUB_BUSY_MS   stub backend only: CPU busy time per frame (ms)
+
+`stub` needs no model files: fixed boxes after a CPU busy loop. It is for public CI and
+the Kubernetes demos (Phase 8), never for real predictions.
 """
 
 from __future__ import annotations
@@ -15,7 +20,7 @@ from pathlib import Path
 
 import yaml
 
-BACKENDS = ("trt_hybrid", "onnx_cpu")
+BACKENDS = ("trt_hybrid", "onnx_cpu", "stub")
 DEFAULT_CONFIG = Path(__file__).resolve().parents[3] / "configs" / "serve" / "gpu.yaml"
 
 
@@ -31,6 +36,7 @@ class ServeConfig:
     min_confidence: float = 0.5
     cpu_threads: int | None = None
     warmup_frames: int = 3
+    stub_busy_ms: float = 300.0
     tracker: dict = field(default_factory=dict)
 
     def path(self, key: str) -> Path:
@@ -60,7 +66,9 @@ def load_config(path: str | Path | None = None, env: dict | None = None) -> Serv
         platt=(float(platt.get("a", 0.951)), float(platt.get("b", -1.474))),
         score_min=float(raw.get("score_min", 0.05)),
         min_confidence=float(raw.get("min_confidence", 0.5)),
-        cpu_threads=raw.get("cpu_threads"),
+        cpu_threads=(int(env["PERCEPTION_CPU_THREADS"]) if env.get("PERCEPTION_CPU_THREADS")
+                     else raw.get("cpu_threads")),
         warmup_frames=int(raw.get("warmup_frames", 3)),
+        stub_busy_ms=float(env.get("PERCEPTION_STUB_BUSY_MS") or raw.get("stub_busy_ms", 300.0)),
         tracker=dict(raw.get("tracker", {})),
     )

@@ -44,3 +44,22 @@ jobs:
           pip install -e ".[dev,ml,export,track,serve]" modal locust websocket-client websockets
       - name: pytest
         run: pytest -q --durations=15
+
+  # Phase 8: the Helm chart renders and is valid Kubernetes (no cluster needed)
+  helm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Install kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz \
+            | tar -xz -C /usr/local/bin kubeconform
+      - name: helm lint + kubeconform (real and stub backends)
+        run: |
+          helm lint deploy/helm/perception --set image.tag=ci
+          for b in real stub; do
+            helm template ci deploy/helm/perception --set image.tag=ci --set backend=$b \
+              | kubeconform -strict -summary
+          done

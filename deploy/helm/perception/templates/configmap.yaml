@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "perception.fullname" . }}
+  labels: {{- include "perception.labels" . | nindent 4 }}
+data:
+  PERCEPTION_SERVE_CONFIG: /app/configs/serve/cpu.yaml
+  PERCEPTION_MODEL_DIR: /models/d1_s42
+  PERCEPTION_BACKEND: {{ ternary "stub" "onnx_cpu" (eq .Values.backend "stub") | quote }}
+  PERCEPTION_STUB_BUSY_MS: {{ .Values.stubBusyMs | quote }}
+  # ONNX Runtime threads = the CPU limit (default would use every node core and fight
+  # the other pods)
+  PERCEPTION_CPU_THREADS: {{ include "perception.cpuThreads" . | quote }}
+  UVICORN_LOG_LEVEL: {{ .Values.serve.logLevel | quote }}
