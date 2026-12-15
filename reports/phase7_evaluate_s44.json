@@ -1,0 +1,80 @@
+{
+ "run": "d1_depth_s44",
+ "production_run": "d1_depth_s42",
+ "gpu": "T4",
+ "hard_cases_mAP": {
+  "candidate": 0.3413766377450515,
+  "production": 0.34144960575075645
+ },
+ "depth_delta1": {
+  "candidate": 0.9428014932640805,
+  "production": 0.942087323486447,
+  "boxes": 30805
+ },
+ "platt": {
+  "a": 0.941193034619395,
+  "b": -1.4339696876918886,
+  "detections": 89121,
+  "val_ece_raw": 0.14197729907334578,
+  "val_ece_platt": 0.005222225210568992
+ },
+ "golden": {
+  "frames": 10,
+  "summary": {
+   "images": 10,
+   "boxes_ref": 456,
+   "boxes_new": 456,
+   "matched_mean": 1.0,
+   "matched_min": 1.0,
+   "max_box_px": 0.0001220703125,
+   "max_score": 8.225440979003906e-06,
+   "max_depth_rel": 6.19047187086357e-06,
+   "depth_delta1_min": 1.0
+  },
+  "checks": [
+   {
+    "check": "matched_mean",
+    "value": 1.0,
+    "rule": ">= 0.99",
+    "pass": true
+   },
+   {
+    "check": "max_score",
+    "value": 8.225440979003906e-06,
+    "rule": "<= 0.001",
+    "pass": true
+   },
+   {
+    "check": "max_depth_rel",
+    "value": 6.19047187086357e-06,
+    "rule": "<= 0.01",
+    "pass": true
+   }
+  ],
+  "pass": true,
+  "engine_ok": true
+ },
+ "latency": {
+  "production": {
+   "frames": 212,
+   "rounds": 2,
+   "server_p50_ms": 69.08,
+   "server_p95_ms": 70.53,
+   "objects_per_frame": 13.16,
+   "track_ids": 26
+  },
+  "candidate": {
+   "frames": 212,
+   "rounds": 2,
+   "server_p50_ms": 69.07,
+   "server_p95_ms": 70.57,
+   "objects_per_frame": 13.28,
+   "track_ids": 31
+  }
+ },
+ "providers": {
+  "production": "TensorrtExecutionProvider",
+  "candidate": "TensorrtExecutionProvider"
+ },
+ "minutes": 26.0
+}

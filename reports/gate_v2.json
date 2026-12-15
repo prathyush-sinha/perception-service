@@ -1,0 +1,219 @@
+{
+ "model_name": "perception-d1",
+ "candidate_version": "2",
+ "decision": "reject",
+ "reason": "mAP clearly better (CI low -0.0039 > 0 and delta +0.0026 >= 0.01): no; server p50 69.1 -> 69.1 ms (+0.0%, needs >= 10%): no",
+ "rule": {
+  "map_noninferiority": -0.005,
+  "map_gain_min": 0.01,
+  "slice_max_drop": 0.02,
+  "depth_delta1_max_drop": 0.01,
+  "speedup_min": 0.1,
+  "require_golden": true
+ },
+ "gated_slices": [
+  "day",
+  "night",
+  "rainy",
+  "small",
+  "occluded",
+  "hard_cases"
+ ],
+ "checks": [
+  {
+   "name": "map_noninferior",
+   "passed": true,
+   "value": -0.003917442330529283,
+   "threshold": -0.005,
+   "detail": "mAP delta +0.0026, CI low -0.0039 (must be >= -0.0050)"
+  },
+  {
+   "name": "slice_day",
+   "passed": true,
+   "value": 0.006506930287076884,
+   "threshold": -0.02,
+   "detail": "day mAP 0.3798 -> 0.3864 (+0.0065, CI [-0.0020, +0.0149] on 1308 images; fails only if drop > 0.02 and the CI excludes 0)"
+  },
+  {
+   "name": "slice_night",
+   "passed": true,
+   "value": -0.0025985748751902737,
+   "threshold": -0.02,
+   "detail": "night mAP 0.2976 -> 0.2950 (-0.0026, CI [-0.0140, +0.0100] on 1003 images; fails only if drop > 0.02 and the CI excludes 0)"
+  },
+  {
+   "name": "slice_rainy",
+   "passed": true,
+   "value": -0.009727556615168609,
+   "threshold": -0.02,
+   "detail": "rainy mAP 0.3698 -> 0.3601 (-0.0097, CI [-0.0288, +0.0070] on 183 images; fails only if drop > 0.02 and the CI excludes 0)"
+  },
+  {
+   "name": "slice_small",
+   "passed": true,
+   "value": 0.00495549141548865,
+   "threshold": -0.02,
+   "detail": "small mAP 0.1380 -> 0.1430 (+0.0050, CI [-0.0057, +0.0139] on 2500 images; fails only if drop > 0.02 and the CI excludes 0)"
+  },
+  {
+   "name": "slice_occluded",
+   "passed": true,
+   "value": 0.0024642036847218884,
+   "threshold": -0.02,
+   "detail": "occluded mAP 0.2847 -> 0.2872 (+0.0025, CI [-0.0051, +0.0106] on 2500 images; fails only if drop > 0.02 and the CI excludes 0)"
+  },
+  {
+   "name": "slice_hard_cases",
+   "passed": true,
+   "value": -7.29680057049431e-05,
+   "threshold": -0.02,
+   "detail": "hard_cases mAP 0.3414 -> 0.3414 (-0.0001, CI [-0.0040, +0.0037] on 3157 images; fails only if drop > 0.02 and the CI excludes 0)"
+  },
+  {
+   "name": "depth_delta1",
+   "passed": true,
+   "value": 0.0007141697776334999,
+   "threshold": -0.01,
+   "detail": "depth delta<1.25 0.9421 -> 0.9428 (+0.0007)"
+  },
+  {
+   "name": "golden",
+   "passed": true,
+   "value": true,
+   "threshold": true,
+   "detail": "golden clip passes"
+  },
+  {
+   "name": "better",
+   "passed": false,
+   "value": {
+    "map_ci_low": -0.003917442330529283,
+    "map_delta": 0.002633008292992789,
+    "speedup": 0.00014475969889993223
+   },
+   "threshold": {
+    "map_ci_low": 0.0,
+    "map_delta": 0.01,
+    "speedup": 0.1
+   },
+   "detail": "mAP clearly better (CI low -0.0039 > 0 and delta +0.0026 >= 0.01): no; server p50 69.1 -> 69.1 ms (+0.0%, needs >= 10%): no"
+  }
+ ],
+ "evidence": {
+  "slice_ci": {
+   "day": {
+    "images": 1308,
+    "delta": 0.006506930287076884,
+    "ci_low": -0.002041705409254146,
+    "ci_high": 0.014852530694740735
+   },
+   "night": {
+    "images": 1003,
+    "delta": -0.0025985748751902737,
+    "ci_low": -0.01395764526424661,
+    "ci_high": 0.010030685748524835
+   },
+   "rainy": {
+    "images": 183,
+    "delta": -0.009727556615168609,
+    "ci_low": -0.028814821508448957,
+    "ci_high": 0.006973647426815857
+   },
+   "small": {
+    "images": 2500,
+    "delta": 0.00495549141548865,
+    "ci_low": -0.005726974527627489,
+    "ci_high": 0.013909222544080536
+   },
+   "occluded": {
+    "images": 2500,
+    "delta": 0.0024642036847218884,
+    "ci_low": -0.005144154470360846,
+    "ci_high": 0.010564803266506311
+   },
+   "hard_cases": {
+    "images": 3157,
+    "delta": -7.29680057049431e-05,
+    "ci_low": -0.004035146738946417,
+    "ci_high": 0.003707010234846017
+   }
+  },
+  "map": {
+   "production": 0.3568099667748808,
+   "candidate": 0.3594429750678736,
+   "delta": 0.002633008292992789,
+   "ci_low": -0.003917442330529283,
+   "ci_high": 0.009176321914383556,
+   "bootstrap": {
+    "n": 200,
+    "seed": 42,
+    "alpha": 0.05
+   }
+  },
+  "slices": {
+   "production": {
+    "all": 0.3568099667748808,
+    "occluded": 0.2847410091911759,
+    "day": 0.37984767264700553,
+    "night": 0.2975535233291416,
+    "dawn_dusk": 0.35156346853788484,
+    "rainy": 0.3698085281166985,
+    "snowy": 0.35267905861685706,
+    "small": 0.1380297308322142,
+    "hard_cases": 0.34144960575075645
+   },
+   "candidate": {
+    "all": 0.3594429750678736,
+    "occluded": 0.2872052128758978,
+    "day": 0.3863546029340824,
+    "night": 0.2949549484539513,
+    "dawn_dusk": 0.3243826369177507,
+    "rainy": 0.3600809715015299,
+    "snowy": 0.3554076299806224,
+    "small": 0.14298522224770285,
+    "hard_cases": 0.3413766377450515
+   }
+  },
+  "depth_delta1": {
+   "production": 0.942087323486447,
+   "candidate": 0.9428014932640805
+  },
+  "server_p50_ms": {
+   "production": 69.08,
+   "candidate": 69.07
+  },
+  "golden_pass": {
+   "production": true,
+   "candidate": true
+  },
+  "images": {
+   "val": 2500,
+   "hard_cases": 3157
+  },
+  "latency": {
+   "production": {
+    "frames": 212,
+    "rounds": 2,
+    "server_p50_ms": 69.08,
+    "server_p95_ms": 70.53,
+    "objects_per_frame": 13.16,
+    "track_ids": 26
+   },
+   "candidate": {
+    "frames": 212,
+    "rounds": 2,
+    "server_p50_ms": 69.07,
+    "server_p95_ms": 70.57,
+    "objects_per_frame": 13.28,
+    "track_ids": 31
+   }
+  }
+ },
+ "time": "2026-12-15T06:35:09+00:00",
+ "applied": {
+  "version": "2",
+  "decision": "reject",
+  "production_before": "1",
+  "production_after": "1"
+ }
+}

@@ -51,6 +51,8 @@ perception-service: driving-scene perception on BDD100K (detect, track and estim
 - Phase 5 steps 2-4, 6, 7 done 2026-12-14: detections cached (200 videos); ByteTrack vs IoU-only on 150 report videos HOTA 0.514 vs 0.502 (+0.012, clear), IDF1 0.590 vs 0.569; full-graph TensorRT failed, TensorRT trunk fp16 + PyTorch fp16 heads = build to serve (56.6 ms model, mAP −0.0007); CPU INT8 (CPU style) 1.4 s/frame, not viable for live video; end to end 14.9 FPS on a T4. **Phase 5 DONE** (`reports/phase5_summary.md`). Serving stack in DECISIONS "Phase 5 serving stack". Next: plan the next phase (plan doc week 7).
 - Phase 6 (serving, plan doc week 7 + MLflow model registry) agreed 2026-12-14. Airflow and the promotion gate (week 8) = Phase 7.
 - Phase 6 done 2026-12-14: FastAPI service, MLflow registry (`perception-d1` v1 @ `production`), Docker (CPU on GHCR, GPU on Modal), Modal T4 endpoint (server p50 63.7 ms), Locust (~14 frames/s = 2 live streams per T4), CI/CD with a golden-clip gate. The repo is public: never commit weights, data or secrets; CI gets the model from the Modal Volume. **Phase 6 DONE** (`reports/phase6_summary.md`). Next: plan Phase 7 (plan doc week 8: Airflow, promotion gate).
+- Phase 7 (plan doc week 8: Airflow + promotion gate) agreed 2026-12-14. **Final build phase** (core scope only, weeks 9–12 out); after it: final report + README updates.
+- Phase 7 done 2026-12-15: promotion gate (`src/perception/registry/gate.py`, `configs/gate.yaml`), Airflow 3.4.1 on Modal (`modal_app/pipeline_airflow.py`, DAG `airflow_dags/perception_pipeline.py`), dry run on D1 s43 led to 2 gate-rule fixes; end-to-end run D1 s44 → `perception-d1` v2 @ `candidate`, gate **reject** (mAP Δ +0.0026 within noise), `production` stays v1. **Phase 7 DONE** (`reports/phase7_summary.md`). All build phases done; next: final report + README updates.
 
 ## Phase 1 plan
 1. Repo skeleton (done)
@@ -107,3 +109,11 @@ No Docker Desktop on the laptop: images are built on GitHub Actions (CPU) and Mo
 6. (done, ~14 frames/s per T4, 2 live 5 FPS streams) Locust (in a Modal CPU container) vs the Modal URL: 1/2/4/8 users, p50/p95, requests/s, errors; a server timing header splits network time from model time
 7. (done, commit b0c0994) GitHub Actions: ruff, pytest, golden-clip regression gate (CPU ONNX, 10 frames vs `tests/golden/expected_d1_v1.json`); CD: push the CPU image to GHCR; model + frames for CI come from the private Modal Volume (repo is public)
 8. (done) `reports/phase6_summary.md`, recruiter `README.md`, DECISIONS rows
+
+## Phase 7 plan (Airflow + promotion gate, plan doc week 8, final build phase)
+Airflow 3.4.1 on Modal (CPU), metadata db on Neon (`airflow`); GPU work on Modal (L4 train, T4 latency). Gate rule in DECISIONS "Promotion gate rule".
+1. (done) Promotion gate code: candidate vs `production` on val + hard cases, decision JSON + MLflow tags; tests for pass and reject (laptop)
+2. (done) Airflow on Modal: container, Neon metadata db, UI as a Modal URL with auth
+3. (done) DAG: validate (Pandera + DVC hash) → train (D1 recipe) → evaluate (slices, Platt, depth δ1, T4 latency) → register as `candidate` → gate → promote or reject
+4. (done, reject) One end-to-end run: D1 recipe, seed 44 (4 h 34 min)
+5. (done) `reports/phase7_summary.md`, DECISIONS rows

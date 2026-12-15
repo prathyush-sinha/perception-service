@@ -1,0 +1,175 @@
+{
+ "model_name": "perception-d1",
+ "candidate_version": "dryrun",
+ "decision": "reject",
+ "reason": "rainy mAP 0.3698 -> 0.3259 (-0.0439, max drop 0.02)",
+ "rule": {
+  "map_noninferiority": -0.005,
+  "slice_max_drop": 0.02,
+  "depth_delta1_max_drop": 0.01,
+  "speedup_min": 0.1,
+  "require_golden": true
+ },
+ "gated_slices": [
+  "day",
+  "night",
+  "rainy",
+  "small",
+  "occluded",
+  "hard_cases"
+ ],
+ "checks": [
+  {
+   "name": "map_noninferior",
+   "passed": true,
+   "value": 0.00045282663805694124,
+   "threshold": -0.005,
+   "detail": "mAP delta +0.0072, CI low +0.0005 (must be >= -0.0050)"
+  },
+  {
+   "name": "slice_day",
+   "passed": true,
+   "value": 0.006927334031083587,
+   "threshold": -0.02,
+   "detail": "day mAP 0.3798 -> 0.3868 (+0.0069, max drop 0.02)"
+  },
+  {
+   "name": "slice_night",
+   "passed": true,
+   "value": 0.016237717354928072,
+   "threshold": -0.02,
+   "detail": "night mAP 0.2976 -> 0.3138 (+0.0162, max drop 0.02)"
+  },
+  {
+   "name": "slice_rainy",
+   "passed": false,
+   "value": -0.043876616825814174,
+   "threshold": -0.02,
+   "detail": "rainy mAP 0.3698 -> 0.3259 (-0.0439, max drop 0.02)"
+  },
+  {
+   "name": "slice_small",
+   "passed": true,
+   "value": 0.0064846362994068485,
+   "threshold": -0.02,
+   "detail": "small mAP 0.1380 -> 0.1445 (+0.0065, max drop 0.02)"
+  },
+  {
+   "name": "slice_occluded",
+   "passed": true,
+   "value": 0.00865593476055998,
+   "threshold": -0.02,
+   "detail": "occluded mAP 0.2847 -> 0.2934 (+0.0087, max drop 0.02)"
+  },
+  {
+   "name": "slice_hard_cases",
+   "passed": true,
+   "value": -0.00029945180607737765,
+   "threshold": -0.02,
+   "detail": "hard_cases mAP 0.3414 -> 0.3412 (-0.0003, max drop 0.02)"
+  },
+  {
+   "name": "depth_delta1",
+   "passed": true,
+   "value": -0.00038954715143646457,
+   "threshold": -0.01,
+   "detail": "depth delta<1.25 0.9421 -> 0.9417 (-0.0004)"
+  },
+  {
+   "name": "golden",
+   "passed": true,
+   "value": true,
+   "threshold": true,
+   "detail": "golden clip passes"
+  },
+  {
+   "name": "better",
+   "passed": true,
+   "value": {
+    "map_ci_low": 0.00045282663805694124,
+    "speedup": -0.005951516911017585
+   },
+   "threshold": {
+    "map_ci_low": 0.0,
+    "speedup": 0.1
+   },
+   "detail": "mAP clearly better: yes; server p50 68.9 -> 69.3 ms (-0.6%, needs >= 10%): no"
+  }
+ ],
+ "evidence": {
+  "map": {
+   "production": 0.3568099667748808,
+   "candidate": 0.3640593533667391,
+   "delta": 0.007249386591858309,
+   "ci_low": 0.00045282663805694124,
+   "ci_high": 0.013819405358451168,
+   "bootstrap": {
+    "n": 200,
+    "seed": 42,
+    "alpha": 0.05
+   }
+  },
+  "slices": {
+   "production": {
+    "all": 0.3568099667748808,
+    "occluded": 0.2847410091911759,
+    "day": 0.37984767264700553,
+    "night": 0.2975535233291416,
+    "dawn_dusk": 0.35156346853788484,
+    "rainy": 0.3698085281166985,
+    "snowy": 0.35267905861685706,
+    "small": 0.1380297308322142,
+    "hard_cases": 0.34144960575075645
+   },
+   "candidate": {
+    "all": 0.3640593533667391,
+    "occluded": 0.2933969439517359,
+    "day": 0.3867750066780891,
+    "night": 0.31379124068406966,
+    "dawn_dusk": 0.3382865929984789,
+    "rainy": 0.32593191129088434,
+    "snowy": 0.35820301269157817,
+    "small": 0.14451436713162105,
+    "hard_cases": 0.34115015394467907
+   }
+  },
+  "depth_delta1": {
+   "production": 0.942087323486447,
+   "candidate": 0.9416977763350105
+  },
+  "server_p50_ms": {
+   "production": 68.89,
+   "candidate": 69.3
+  },
+  "golden_pass": {
+   "production": true,
+   "candidate": true
+  },
+  "images": {
+   "val": 2500,
+   "hard_cases": 3157
+  },
+  "latency": {
+   "production": {
+    "frames": 212,
+    "rounds": 2,
+    "server_p50_ms": 68.89,
+    "server_p95_ms": 70.66,
+    "objects_per_frame": 13.16,
+    "track_ids": 26
+   },
+   "candidate": {
+    "frames": 212,
+    "rounds": 2,
+    "server_p50_ms": 69.3,
+    "server_p95_ms": 70.8,
+    "objects_per_frame": 12.82,
+    "track_ids": 25
+   }
+  }
+ },
+ "time": "2026-12-15T01:33:04+00:00",
+ "applied": {
+  "dry_run": true
+ }
+}

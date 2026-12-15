@@ -46,6 +46,7 @@ B1_FILES = ["runs/b1/preds_val.parquet", "runs/b1/slices_val.csv", "runs/b1/mlfl
 DVC_OUTS = ["data/splits/splits.parquet", "data/hard_cases/hard_cases.parquet"]
 B1_TEST_PREDS = "runs/b1/preds_test.parquet"   # Phase 2's one-time B1 test predictions
 FINAL_HANDOFF = "handoff/phase3/b2"
+DEPTH_LABELS = "data/depth/large_320x180"      # teacher depth maps (Phase 4), for depth runs
 
 
 # ---------- pure helpers (tested in tests/test_modal_app.py) ----------
@@ -65,10 +66,13 @@ def dvc_store_paths(md5: str) -> list[str]:
 
 
 def sync_in_includes(experiment: str, seeds: list[int], md5s: dict[str, str],
-                     final_test: bool = False) -> list[str]:
-    """Drive files the run needs (rclone --include patterns, relative to perception-service/)."""
+                     final_test: bool = False, depth: bool = False) -> list[str]:
+    """Drive files the run needs (rclone --include patterns, relative to perception-service/).
+    `depth`: the experiment trains a depth head (needs the teacher maps, ~2.5 GB)."""
     inc = ["data/manifest/**", "data/images/images_subset.zip", "data/images/images_subset.json",
            "experiments/results.csv", *B1_FILES]
+    if depth:
+        inc.append(f"{DEPTH_LABELS}/**")
     if final_test:
         inc += [B1_TEST_PREDS, f"{FINAL_HANDOFF}/**"]
     for md5 in md5s.values():
@@ -156,6 +160,25 @@ def _experiment_change(experiment: str) -> str:
     return cfg.change
 
 
+def _experiment_depth_store(experiment: str) -> str | None:
+    """Local .npy path of the teacher depth maps if the experiment trains a depth head."""
+    from hydra import compose, initialize_config_dir
+
+    with initialize_config_dir(config_dir=f"{REPO}/configs", version_base="1.3"):
+        cfg = compose("train", overrides=[f"experiment={experiment}"])
+    return cfg.data.get("depth_store") or None
+
+
+def _prepare_depth(experiment: str) -> None:
+    """Depth runs (Phase 4 D1 recipe, used by the Phase 7 pipeline): join the teacher shards
+    from the Volume into the local .npy the config names (as notebook 16 does on Colab)."""
+    store = _experiment_depth_store(experiment)
+    if store:
+        from perception.depth.store import build_local_store
+
+        build_local_store(Path(DRIVE) / DEPTH_LABELS, store)
+
+
 def _mlflow_client():
     import mlflow
 
@@ -168,8 +191,9 @@ def _mlflow_client():
 @app.function(**COMMON, cpu=4, memory=8192, timeout=3 * 3600)
 def sync_in(experiment: str, seeds: list[int], final_test: bool = False) -> None:
     md5s = dvc_md5s(Path(f"{REPO}/dvc.lock").read_text())
+    depth = _experiment_depth_store(experiment) is not None
     _rclone(os.environ["DRIVE_REMOTE"], DRIVE,
-            sync_in_includes(experiment, seeds, md5s, final_test))
+            sync_in_includes(experiment, seeds, md5s, final_test, depth=depth))
     volume.commit()
     need = ["data/images/images_subset.zip", *B1_FILES, *([B1_TEST_PREDS] if final_test else [])]
     missing = [f for f in need if not (Path(DRIVE) / f).exists()]
@@ -187,6 +211,7 @@ def train(experiment: str, seed: int) -> str:
         return run_name
     _prepare_splits()
     _prepare_images()
+    _prepare_depth(experiment)
     env = {**os.environ, "MLFLOW_TRACKING_URI": os.environ["NEON_MLFLOW_URL"]}
     cmd = ["python", "-m", "perception.train.run", f"experiment={experiment}", f"seed={seed}",
            f"run_name={run_name}"]

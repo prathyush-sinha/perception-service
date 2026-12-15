@@ -2,8 +2,11 @@
 
     python modal_app/make_secret.py --remote gdrive:perception-service
 
-It checks that rclone can see the Drive folder, asks for NEON_MLFLOW_URL (not echoed), and
-stores three keys in Modal: NEON_MLFLOW_URL, RCLONE_CONF (your rclone.conf) and DRIVE_REMOTE.
+It checks that rclone can see the Drive folder, asks for NEON_MLFLOW_URL, NEON_AIRFLOW_URL
+(Neon database `airflow`, Phase 7) and an Airflow admin password (none echoed), and stores
+five keys in Modal: NEON_MLFLOW_URL, NEON_AIRFLOW_URL, AIRFLOW_ADMIN_PASSWORD,
+RCLONE_CONF (your rclone.conf) and DRIVE_REMOTE. `--force` replaces the whole secret, so every
+value is asked each time.
 The temporary JSON file is deleted right after. Nothing is written to the repo.
 """
 
@@ -43,11 +46,21 @@ def main() -> None:
     url = getpass.getpass("NEON_MLFLOW_URL (same value as the Colab secret): ").strip()
     if not url.startswith(("postgresql://", "postgres://")):
         raise SystemExit("NEON_MLFLOW_URL should start with postgresql://")
+    af_url = getpass.getpass("NEON_AIRFLOW_URL (Neon database 'airflow'): ").strip()
+    if not af_url.startswith(("postgresql://", "postgres://")):
+        raise SystemExit("NEON_AIRFLOW_URL should start with postgresql://")
+    if af_url.split("?")[0].rsplit("/", 1)[-1] != "airflow":
+        raise SystemExit("NEON_AIRFLOW_URL should point at the database 'airflow' (…/airflow?…)")
+    pw = getpass.getpass("New Airflow admin password (8+ characters): ")
+    if len(pw) < 8 or pw != getpass.getpass("Same password again: "):
+        raise SystemExit("Airflow password too short or the two entries differ")
 
     fd, tmp = tempfile.mkstemp(suffix=".json")
     try:
         with os.fdopen(fd, "w") as f:
-            json.dump({"NEON_MLFLOW_URL": url, "RCLONE_CONF": conf, "DRIVE_REMOTE": args.remote}, f)
+            json.dump({"NEON_MLFLOW_URL": url, "NEON_AIRFLOW_URL": af_url,
+                       "AIRFLOW_ADMIN_PASSWORD": pw, "RCLONE_CONF": conf,
+                       "DRIVE_REMOTE": args.remote}, f)
         subprocess.run(["modal", "secret", "create", SECRET, "--from-json", tmp, "--force"],
                        check=True)
     finally:

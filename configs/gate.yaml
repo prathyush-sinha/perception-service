@@ -1,0 +1,27 @@
+# Promotion gate (Phase 7 step 1; DECISIONS.md "Promotion gate rule").
+# A candidate registry version replaces `production` only if every check passes.
+# Evidence = val (2,500 images) + hard-case set; the test split is not used.
+
+model_name: perception-d1
+production_alias: production
+candidate_alias: candidate
+previous_alias: previous        # set to the old production version on promote (rollback)
+
+bootstrap:
+  n: 200                        # paired resamples of val images
+  seed: 42
+  alpha: 0.05
+
+rule:
+  map_noninferiority: -0.005    # val mAP delta (cand - prod) CI low must be >= this
+  map_gain_min: 0.010           # "clearly better mAP" also needs delta >= 2 x D1 seed std
+                                # (0.0051, experiments/protocol.md), besides CI low > 0
+  slice_max_drop: 0.02          # a slice fails if it loses more mAP than this AND its paired
+                                # bootstrap CI excludes 0 (DECISIONS "Gate rule change")
+  depth_delta1_max_drop: 0.01   # depth delta<1.25 vs teacher (val)
+  speedup_min: 0.10             # "faster" = server p50 at least 10% lower
+  require_golden: true          # golden-clip regression gate must pass
+
+# Slices checked for drops: val image slices, object slices and the hard-case set.
+# "small" = COCO mAP_small on all val images; "hard_cases" = mAP on the whole hard-case set.
+gated_slices: [day, night, rainy, small, occluded, hard_cases]
