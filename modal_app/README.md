@@ -163,3 +163,27 @@ Writes `tests/golden/expected_d1_v1.json` (commit it) and keeps the CI asset
 (`golden_ci/golden-ci-d1-v1.tar.gz`: model + 10 frames) in the Volume, where CI downloads it
 with a Modal token (GitHub secrets; the repo is public, so the asset never goes to GitHub).
 It also runs the check a second time and fails if the two runs differ.
+
+# Airflow retrain pipeline + promotion gate (Phase 7)
+
+`modal_app/pipeline_airflow.py` runs Airflow 3.4.1 in a Modal CPU container (`dag.test()`, metadata db on Neon
+`airflow`). Each DAG task calls a Modal function: L4 train, T4 evaluate, CPU gate. Nothing stays deployed.
+
+## One-time setup
+
+Run `python modal_app/make_secret.py` again: it also asks for `NEON_AIRFLOW_URL` (a Neon database named `airflow`)
+and `AIRFLOW_ADMIN_PASSWORD` (UI login, user `admin`).
+
+## Run (repo root, `modal-env` venv, after committing)
+
+| Step | Command | What |
+|---|---|---|
+| smoke | `modal run modal_app/pipeline_airflow.py --step smoke` | tiny DAG; checks Airflow, Neon and the Modal hook |
+| dryrun | `modal run modal_app/pipeline_airflow.py --step dryrun --seed 43` | sync_in → validate → evaluate → gate on an existing run; no training, registry untouched |
+| pipeline | `modal run --detach modal_app/pipeline_airflow.py --step pipeline --seed 44` | full DAG: validate → train → evaluate → register (`candidate`) → gate → sync_out (~4.5 h) |
+| status | `modal run modal_app/pipeline_airflow.py --step status` | registry versions + aliases + gate tags, DAG runs and task states (read only) |
+| ui | `modal run modal_app/pipeline_airflow.py --step ui --minutes 30` | Airflow UI as a temporary Modal URL (login `admin`) |
+
+The gate rule is in `configs/gate.yaml` (DECISIONS "Promotion gate rule", "Gate rule change"). The gate report
+is written to Drive `handoff/phase7/<run>/gate_v<version>.json`. Every step skips finished work, so re-running
+`--step pipeline` after a failure resumes.

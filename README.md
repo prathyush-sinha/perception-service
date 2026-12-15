@@ -6,8 +6,8 @@
 Driving-scene perception on BDD100K dashcam video. For every car, pedestrian and cyclist in a frame, the service
 returns a **box, a class, a calibrated confidence, a track id and an estimated distance in metres**. It is an
 end-to-end ML engineering and MLOps project: data pipeline, training with ablations, evaluation with confidence
-intervals, a distilled depth head, tracking, model optimisation, a model registry, a GPU web service, a load test
-and CI/CD.
+intervals, a distilled depth head, tracking, model optimisation, a model registry, a GPU web service, a load test,
+CI/CD and an Airflow retrain pipeline that ends in a promotion gate. Full write-up: [`reports/final_report.md`](reports/final_report.md).
 
 ```json
 {"track_id": 7, "class": "car", "bbox": [612.0, 341.5, 701.2, 402.8], "confidence": 0.93, "est_distance_m": 24.1}
@@ -23,6 +23,7 @@ and CI/CD.
 | Tracking (own ByteTrack, 150 BDD MOT videos) | HOTA **0.514**, IDF1 0.590 (IoU-only tracker: 0.502 / 0.569) |
 | Speed (T4) | TensorRT fp16 trunk: model 57 ms → **14.9 FPS** end to end (PyTorch fp32: 172 ms) |
 | Service (Modal T4) | server p50 **64 ms** per frame; ~14 frames/s per GPU = **2 live 5 FPS cameras**; 0 errors under load |
+| Retrain pipeline (Airflow on Modal) | validate → train → evaluate → register → gate, 4 h 34 min end to end; a same-recipe retrain was correctly **rejected** (Δ mAP +0.003, within noise) |
 
 Every comparison uses fixed splits, several seeds and paired bootstrap CIs (`experiments/protocol.md`).
 Ablations that did not help are kept too (re-sampling rare classes, GIoU box loss: no clear effect).
@@ -48,6 +49,13 @@ flowchart LR
         J --> K[GPU image on Modal T4]
         J --> L[CPU image on GHCR]
     end
+    subgraph Retrain
+        N[Airflow DAG on Modal:<br/>validate, train, evaluate] --> O{Promotion gate}
+        O -- promote --> P[registry alias<br/>production]
+        O -- reject --> Q[stays candidate]
+    end
+    G --> N
+    P --> K
     M[GitHub Actions: ruff, pytest,<br/>golden-clip gate] --> L
 ```
 
@@ -59,6 +67,9 @@ flowchart LR
 | 4 Distance | depth head distilled from Depth Anything V2 Large, joint vs separate model | [`reports/phase4_summary.md`](reports/phase4_summary.md) |
 | 5 Tracking + speed | ByteTrack + TrackEval, ONNX, fp16 / INT8, TensorRT, end-to-end FPS | [`reports/phase5_summary.md`](reports/phase5_summary.md) |
 | 6 Serving + MLOps | FastAPI, MLflow registry, Docker, Modal T4, Locust, CI/CD | [`reports/phase6_summary.md`](reports/phase6_summary.md) |
+| 7 Retrain pipeline | Airflow 3.4.1 on Modal, promotion gate (val + hard cases, slices, depth, golden, speed) | [`reports/phase7_summary.md`](reports/phase7_summary.md) |
+
+The whole project in one document: [`reports/final_report.md`](reports/final_report.md).
 
 All choices and results, with dates, are in [`DECISIONS.md`](DECISIONS.md).
 
@@ -80,16 +91,19 @@ The model weights are not in this repo (see Licence). With a model bundle in `./
 
 The CPU image is for checks (1–3 s per frame). Live video uses the GPU image on a T4 (`modal_app/serve.py`).
 
+Retrain pipeline (needs the Modal secret, see `modal_app/README.md`): `modal run --detach modal_app/pipeline_airflow.py --step pipeline --seed 44`.
+
 Tests: `pip install -e ".[dev,ml,export,track,serve]"` (CPU torch is enough), then `pytest`.
 
 ## Repository
 
 | Path | Content |
 |---|---|
-| `src/perception/` | `data`, `train`, `eval`, `depth`, `track`, `export`, `serve` |
-| `configs/` | Hydra training configs, serving configs |
+| `src/perception/` | `data`, `train`, `eval`, `depth`, `track`, `export`, `serve`, `registry` (promotion gate), `pipeline` (DAG steps) |
+| `airflow_dags/` | Airflow DAGs (`perception_pipeline`, smoke) |
+| `configs/` | Hydra training configs, serving configs, gate rule (`gate.yaml`) |
 | `notebooks/` | Colab runners, one per step (numbered) |
-| `modal_app/` | Modal GPU runners: ablations, T4 service, load test |
+| `modal_app/` | Modal runners: ablations, T4 service, load test, Airflow pipeline |
 | `deploy/` | Dockerfiles, smoke test, Locust file |
 | `reports/`, `experiments/` | summaries, tables, the evaluation protocol |
 
