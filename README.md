@@ -12,6 +12,8 @@ CI/CD and an Airflow retrain pipeline that ends in a promotion gate. Full write-
 ```json
 {"track_id": 7, "class": "car", "bbox": [612.0, 341.5, 701.2, 402.8], "confidence": 0.93, "est_distance_m": 24.1}
 ```
+<img width="1362" height="806" alt="Screenshot 2026-12-16 012938" src="https://github.com/user-attachments/assets/de7caaac-5904-49e5-97e8-3995b6fba67c" />
+
 
 ## Results
 
