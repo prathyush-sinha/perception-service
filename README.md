@@ -30,6 +30,18 @@ CI/CD and an Airflow retrain pipeline that ends in a promotion gate. Full write-
 Every comparison uses fixed splits, several seeds and paired bootstrap CIs (`experiments/protocol.md`).
 Ablations that did not help are kept too (re-sampling rare classes, GIoU box loss: no clear effect).
 
+## Examples
+
+Red = prediction, green = ground truth. Photos are BDD100K validation frames.
+
+| Right place, wrong class (detector errors) | Missed objects (detector errors) |
+|---|---|
+| ![Detector errors: right box, wrong class](reports/figures/b1_gallery_cls.png) | ![Detector errors: missed objects](reports/figures/b1_gallery_missed.png) |
+
+| Distance per object: L = teacher (Large), D1 = our depth head, S = small depth model | Depth teacher check: Depth Anything V2 Large vs Small |
+|---|---|
+| ![Distance estimates per object, day and night](reports/figures/depth_gallery.png) | ![Depth teacher check, Large vs Small](reports/figures/teacher_check.png) |
+
 ## How it works
 
 ```mermaid
@@ -93,7 +105,8 @@ The model weights are not in this repo (see Licence). With a model bundle in `./
 
 The CPU image is for checks (1–3 s per frame). Live video uses the GPU image on a T4 (`modal_app/serve.py`).
 
-Retrain pipeline (needs the Modal secret, see `modal_app/README.md`): `modal run --detach modal_app/pipeline_airflow.py --step pipeline --seed 44`.
+Retrain pipeline (needs the Modal secret and the private data folder, see `modal_app/README.md` and
+"Licence and data"): `modal run --detach modal_app/pipeline_airflow.py --step pipeline --seed 44`.
 
 Tests: `pip install -e ".[dev,ml,export,track,serve]"` (CPU torch is enough), then `pytest`.
 
@@ -112,6 +125,14 @@ Tests: `pip install -e ".[dev,ml,export,track,serve]"` (CPU torch is enough), th
 ## Licence and data
 
 - Data: [BDD100K](https://bair.berkeley.edu/blog/2018/05/30/bdd) (its own licence). No images or labels are in
-  this repo, apart from a few small figures in `reports/figures/`.
+  this repo, apart from 4 figures with BDD100K photos in `reports/figures/` (shown under Examples), used for
+  educational, non-commercial purposes under the [BDD100K License](https://doc.bdd100k.com/license.html).
+  BDD100K images: Copyright ©2018. The Regents of the University of California (Regents). All Rights Reserved.
 - The depth head is distilled from Depth Anything V2 Large (CC-BY-NC-4.0), so the trained model is for
   **non-commercial use only**. Weights are not published.
+- Data files, the DVC cache, MLflow artifacts and training runs lived in a private Google Drive folder
+  (`MyDrive/perception-service/`). They are not public, and most were removed after the project ended. Paths
+  such as `/content/drive/MyDrive/perception-service/...` in the notebooks, `configs/train.yaml`, `params.yaml`
+  and `.dvc/config` point to that folder. The results in `reports/` and `DECISIONS.md` are the record.
+- To reproduce: download BDD100K into your own `MyDrive/perception-service/data/raw/`, then run the numbered
+  notebooks in order on Colab (01–05 build the manifest, splits and image subset; `dvc repro` rebuilds the splits).

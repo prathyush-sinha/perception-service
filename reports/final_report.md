@@ -89,7 +89,7 @@ with CI, a golden-clip regression gate, and an Airflow retrain pipeline that end
 | Google Colab Pro | PySpark, training, depth labels, builds (T4 / L4) |
 | Modal | Parallel training (L4), T4 service, Locust, Airflow pipeline; pay per second, nothing runs when idle |
 | Neon | Postgres for the manifest, MLflow and Airflow metadata (free tier) |
-| Google Drive | Data, checkpoints, DVC remote |
+| Google Drive | Data, checkpoints, DVC remote (private; archived after the project) |
 | GitHub Actions / GHCR | CI and the CPU image |
 
 Idle cost is about zero: nothing is deployed, and the Modal Volumes fit in the free 1 TiB.

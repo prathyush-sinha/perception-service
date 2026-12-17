@@ -3,6 +3,10 @@
 Same run as `notebooks/11_ablation.ipynb` on Colab: same code, same Google Drive folders, same Neon
 MLflow database, same handoff files. Use it when Colab has no GPU for you.
 
+> Note: these runners read and write a private Google Drive folder through rclone. That folder is not
+> public, so they will not run from a fresh clone without your own copy of the data (see the main README,
+> "Licence and data").
+
 | Step | Where | What |
 |---|---|---|
 | 1 sync in | Modal CPU | rclone copies the needed Drive files into the Modal Volume `perception-service-drive` |
